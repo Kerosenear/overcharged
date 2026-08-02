@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": {
+      "tag": "overcharged:crafting_table_ingots"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "T": {
+      "tag": "overcharged:crafting_table_tools"
+    }
+  },
+  "pattern": [
+    "TI",
+    "PP",
+    "PP"
+  ],
+  "result": {
+    "count": 1,
+    "id": "minecraft:crafting_table"
+  },
+  "show_notification": false
+}

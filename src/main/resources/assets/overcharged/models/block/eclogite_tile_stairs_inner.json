@@ -1,0 +1,4 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": { "bottom": "overcharged:block/eclogite_tiles", "top": "overcharged:block/eclogite_tiles", "side": "overcharged:block/eclogite_tiles" }
+}

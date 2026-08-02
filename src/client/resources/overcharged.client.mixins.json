@@ -1,0 +1,24 @@
+{
+	"required": true,
+	"package": "name.modid.client.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"AbstractContainerScreenAccessor",
+		"BrewingStandScreenMixin",
+		"CreativeModeInventoryScreenMixin",
+		"ExampleClientMixin",
+		"GuiMixin",
+		"IronGolemFlowerLayerMixin",
+		"InventoryScreenMixin",
+		"ItemTooltipMixin"
+		,"MinecraftPickBlockMixin"
+		,"EncroachingDarknessFogMixin"
+		,"RyoamicLightsRangeMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

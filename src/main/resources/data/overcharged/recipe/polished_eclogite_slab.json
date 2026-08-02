@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "EEE"
+  ],
+  "key": {
+    "E": {
+      "item": "overcharged:polished_eclogite"
+    }
+  },
+  "result": {
+    "id": "overcharged:polished_eclogite_slab",
+    "count": 6
+  }
+}

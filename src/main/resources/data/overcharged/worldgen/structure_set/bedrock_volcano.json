@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 816524091,
+    "separation": 2,
+    "spacing": 8
+  },
+  "structures": [
+    {
+      "structure": "overcharged:bedrock_volcano",
+      "weight": 1
+    }
+  ]
+}

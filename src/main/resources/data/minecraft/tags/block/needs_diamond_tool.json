@@ -1,0 +1,29 @@
+{
+  "replace": false,
+  "values": [
+    "overcharged:eclogite",
+    "overcharged:tough_basalt",
+    "overcharged:cobbled_eclogite",
+    "overcharged:polished_eclogite",
+    "overcharged:eclogite_bricks",
+    "overcharged:eclogite_tiles",
+    "overcharged:cobbled_eclogite_stairs",
+    "overcharged:cobbled_eclogite_slab",
+    "overcharged:cobbled_eclogite_wall",
+    "overcharged:polished_eclogite_stairs",
+    "overcharged:polished_eclogite_slab",
+    "overcharged:polished_eclogite_wall",
+    "overcharged:eclogite_brick_stairs",
+    "overcharged:eclogite_brick_slab",
+    "overcharged:eclogite_brick_wall",
+    "overcharged:eclogite_tile_stairs",
+    "overcharged:eclogite_tile_slab",
+    "overcharged:eclogite_tile_wall",
+    "overcharged:eclogite_iron_ore",
+    "overcharged:eclogite_gold_ore",
+    "overcharged:eclogite_redstone_ore",
+    "overcharged:eclogite_lapis_ore",
+    "overcharged:eclogite_diamond_ore",
+    "overcharged:eclogite_emerald_ore"
+  ]
+}

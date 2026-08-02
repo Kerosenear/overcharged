@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/enchanting_table",
+  "textures": {
+    "top": "overcharged:block/unstable_enchanting_table_top",
+    "side": "overcharged:block/unstable_enchanting_table_side",
+    "bottom": "minecraft:block/enchanting_table_bottom",
+    "particle": "overcharged:block/unstable_enchanting_table_side"
+  }
+}

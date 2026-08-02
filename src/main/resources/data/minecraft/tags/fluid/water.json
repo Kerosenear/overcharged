@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "overcharged:infused_water",
+    "overcharged:flowing_infused_water",
+    "overcharged:sludge",
+    "overcharged:flowing_sludge"
+  ]
+}

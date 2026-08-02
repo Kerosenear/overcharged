@@ -1,0 +1,171 @@
+package name.modid;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayDeque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.WeakHashMap;
+
+public final class SwampBarrier {
+	private static final int MINIMUM_SWAMP_AREA = 16 * 16;
+	private static final int BOTTOM_DEPTH = 15;
+	private static final Map<ServerLevel, Map<Long, Boolean>> PROTECTED_COLUMNS = new WeakHashMap<>();
+	private static final Map<UUID, Long> LAST_TOUCH_MESSAGES = new HashMap<>();
+
+	private SwampBarrier() {
+	}
+
+	public static void tick(ServerPlayer player) {
+		if (!(player.level() instanceof ServerLevel level) || level.dimension() != Level.OVERWORLD || level.getGameTime() % 5L != 0L) {
+			return;
+		}
+
+		if (isActive(level)) {
+			renderNearbyBarrier(player, level);
+		}
+	}
+
+	public static boolean blocksMovement(ServerPlayer player, double x, double y, double z) {
+		if (!(player.level() instanceof ServerLevel level) || level.dimension() != Level.OVERWORLD || !isActive(level)) {
+			return false;
+		}
+		return isInsideBarrier(level, player.blockPosition())
+			!= isInsideBarrier(level, BlockPos.containing(x, y, z));
+	}
+
+	public static void notifyTouched(ServerPlayer player) {
+		long gameTime = player.serverLevel().getGameTime();
+		long lastMessageTime = LAST_TOUCH_MESSAGES.getOrDefault(player.getUUID(), Long.MIN_VALUE);
+		if (gameTime - lastMessageTime >= 40L) {
+			player.displayClientMessage(Component.literal("unknown forces protect all swamps"), true);
+			LAST_TOUCH_MESSAGES.put(player.getUUID(), gameTime);
+		}
+	}
+
+	public static void relocateInitialSpawn(ServerPlayer player) {
+		if (!(player.level() instanceof ServerLevel level)
+			|| level.dimension() != Level.OVERWORLD
+			|| player.getTags().contains("overcharged_swamp_spawn_checked")) {
+			return;
+		}
+
+		if (isSwampColumn(level, player.getBlockX(), player.getBlockZ())) {
+			Vec3 safePosition = findNearestNonSwampSpawn(level, player.blockPosition());
+			if (safePosition != null) {
+				player.teleportTo(level, safePosition.x, safePosition.y, safePosition.z, player.getYRot(), player.getXRot());
+			}
+		}
+		player.addTag("overcharged_swamp_spawn_checked");
+	}
+
+	private static boolean isActive(ServerLevel level) {
+		return level.getDayTime() % 24000L < 12000L;
+	}
+
+	private static boolean isInsideBarrier(ServerLevel level, BlockPos position) {
+		int surfaceY = level.getHeight(Heightmap.Types.WORLD_SURFACE, position.getX(), position.getZ()) - 1;
+		return position.getY() >= surfaceY - BOTTOM_DEPTH && isProtectedSwampColumn(level, position.getX(), position.getZ());
+	}
+
+	private static boolean isProtectedSwampColumn(ServerLevel level, int x, int z) {
+		long key = BlockPos.asLong(x, 0, z);
+		Map<Long, Boolean> cachedColumns = PROTECTED_COLUMNS.computeIfAbsent(level, ignored -> new HashMap<>());
+		Boolean cached = cachedColumns.get(key);
+		if (cached != null) {
+			return cached;
+		}
+		if (!isSwampColumn(level, x, z)) {
+			cachedColumns.put(key, false);
+			return false;
+		}
+
+		Set<Long> visited = new HashSet<>();
+		ArrayDeque<Column> pending = new ArrayDeque<>();
+		pending.add(new Column(x, z));
+		visited.add(key);
+		while (!pending.isEmpty() && visited.size() < MINIMUM_SWAMP_AREA) {
+			Column current = pending.removeFirst();
+			for (int[] offset : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+				int nextX = current.x() + offset[0];
+				int nextZ = current.z() + offset[1];
+				long nextKey = BlockPos.asLong(nextX, 0, nextZ);
+				if (visited.add(nextKey) && isSwampColumn(level, nextX, nextZ)) {
+					pending.addLast(new Column(nextX, nextZ));
+				} else if (!isSwampColumn(level, nextX, nextZ)) {
+					visited.remove(nextKey);
+				}
+			}
+		}
+
+		boolean protectedSwamp = visited.size() >= MINIMUM_SWAMP_AREA;
+		for (long visitedKey : visited) {
+			cachedColumns.put(visitedKey, protectedSwamp);
+		}
+		return protectedSwamp;
+	}
+
+	private static boolean isSwampColumn(ServerLevel level, int x, int z) {
+		int surfaceY = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+		Holder<Biome> biome = level.getBiome(new BlockPos(x, surfaceY, z));
+		return biome.is(Biomes.SWAMP) || biome.is(Biomes.MANGROVE_SWAMP);
+	}
+
+	private static void renderNearbyBarrier(ServerPlayer player, ServerLevel level) {
+		int centerX = player.getBlockX();
+		int centerZ = player.getBlockZ();
+		int startY = player.getBlockY() - 2;
+		for (int x = centerX - 5; x <= centerX + 5; x++) {
+			for (int z = centerZ - 5; z <= centerZ + 5; z++) {
+				boolean protectedColumn = isProtectedSwampColumn(level, x, z);
+				if (protectedColumn != isProtectedSwampColumn(level, x + 1, z)) {
+					renderBarrierSegment(player, level, x + 1.0D, z + 0.5D, startY);
+				}
+				if (protectedColumn != isProtectedSwampColumn(level, x, z + 1)) {
+					renderBarrierSegment(player, level, x + 0.5D, z + 1.0D, startY);
+				}
+			}
+		}
+	}
+
+	private static void renderBarrierSegment(ServerPlayer player, ServerLevel level, double x, double z, int startY) {
+		for (int offsetY = 0; offsetY < 7; offsetY++) {
+			level.sendParticles(player, ParticleTypes.END_ROD, true, x, startY + offsetY + 0.5D, z, 1, 0.05D, 0.05D, 0.05D, 0.0D);
+		}
+	}
+
+	private static Vec3 findNearestNonSwampSpawn(ServerLevel level, BlockPos origin) {
+		for (int radius = 1; radius <= 96; radius++) {
+			for (int offsetX = -radius; offsetX <= radius; offsetX++) {
+				for (int offsetZ = -radius; offsetZ <= radius; offsetZ++) {
+					if (Math.max(Math.abs(offsetX), Math.abs(offsetZ)) != radius) {
+						continue;
+					}
+					int x = origin.getX() + offsetX;
+					int z = origin.getZ() + offsetZ;
+					if (!isSwampColumn(level, x, z)) {
+						int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+						return new Vec3(x + 0.5D, y, z + 0.5D);
+					}
+				}
+			}
+		}
+		return null;
+	}
+
+	private record Column(int x, int z) {
+	}
+}

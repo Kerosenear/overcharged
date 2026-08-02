@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "EEE",
+    "EEE"
+  ],
+  "key": {
+    "E": {
+      "item": "overcharged:eclogite_tiles"
+    }
+  },
+  "result": {
+    "id": "overcharged:eclogite_tile_wall",
+    "count": 6
+  }
+}

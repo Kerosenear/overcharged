@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "M": {
+      "item": "minecraft:magma_block"
+    }
+  },
+  "pattern": [
+    "GGG",
+    "GMG"
+  ],
+  "result": {
+    "count": 1,
+    "id": "minecraft:golden_helmet"
+  }
+}

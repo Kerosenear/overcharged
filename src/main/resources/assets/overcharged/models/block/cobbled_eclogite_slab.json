@@ -1,0 +1,4 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": { "bottom": "overcharged:block/cobbled_eclogite", "top": "overcharged:block/cobbled_eclogite", "side": "overcharged:block/cobbled_eclogite" }
+}

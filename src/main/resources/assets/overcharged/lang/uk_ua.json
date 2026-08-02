@@ -1,0 +1,41 @@
+{
+  "item.overcharged.overcharged_ender_pearl": "Перезаряджена ендер-перлина",
+  "item.overcharged.merchant_charter": "Торгова грамота",
+  "item.overcharged.somber_charter": "Похмура грамота",
+  "item.overcharged.personal_pearl": "Персональна перлина",
+  "item.overcharged.trapped_gleam": "Полонений блиск",
+  "item.minecraft.redstone": "Редстоуновий уламок",
+  "item.overcharged.redstone_dust": "Редстоуновий пил",
+  "item.overcharged.iron_helmet_part": "Частина залізного шолома",
+  "item.overcharged.iron_chestplate_part": "Частина залізного нагрудника",
+  "item.overcharged.iron_leggings_part": "Частина залізних поножів",
+  "item.overcharged.iron_boots_part": "Частина залізних чобіт",
+  "item.overcharged.heavy_shield": "Важкий щит",
+  "item.overcharged.buckler": "Баклер",
+  "tag.item.overcharged.crafting_table_tools": "Інструменти для верстака",
+  "tag.item.overcharged.crafting_table_ingots": "Злитки для верстака",
+  "message.overcharged.personal_pearl_unavailable": "Пов'язаний ендермен надто далеко або недоступний.",
+  "effect.overcharged.kindness": "Доброта",
+  "item.minecraft.potion.effect.kindness": "Зілля доброти",
+  "item.minecraft.splash_potion.effect.kindness": "Вибухове зілля доброти",
+  "item.minecraft.lingering_potion.effect.kindness": "Осідаюче зілля доброти",
+  "item.minecraft.tipped_arrow.effect.kindness": "Стріла доброти",
+  "block.overcharged.rose_of_lapis": "Лазуритова троянда",
+  "block.overcharged.lapis_mark": "Лазуритна мітка"
+  ,"block.overcharged.basic_brewing_stand": "Базова зіллєварка"
+  ,"container.overcharged.basic_brewing_stand": "Базова зіллєварка"
+  ,"effect.overcharged.low_armor": "Низький захист"
+  ,"effect.overcharged.satiation": "Ситість"
+  ,"effect.overcharged.empty_stomach": "Порожній шлунок"
+  ,"effect.overcharged.illumination": "Світіння"
+	,"effect.overcharged.encroaching_darkness": "Темрява насувається"
+  ,"item.overcharged.bronze_idol": "Бронзовий ідол"
+  ,"item.overcharged.silver_necklace": "Срібне намисто"
+  ,"item.overcharged.gold_chalice": "Золотий кубок"
+  ,"item.overcharged.marking_lapis": "Лазурит для мітки"
+  ,"block.overcharged.iron_lightning_rod": "Залізний громовідвід"
+  ,"block.overcharged.gold_lightning_rod": "Золотий громовідвід"
+  ,"block.overcharged.unstable_enchanting_table": "Нестабільний стіл зачарувань"
+  ,"item.overcharged.infused_water_bucket": "Відро насиченої води"
+  ,"block.overcharged.copycat_dust_block": "Копікетний пиловий блок"
+}

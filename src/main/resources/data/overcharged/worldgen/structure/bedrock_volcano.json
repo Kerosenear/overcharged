@@ -1,0 +1,7 @@
+{
+  "type": "overcharged:bedrock_volcano",
+  "biomes": "#overcharged:has_structure/bedrock_volcano",
+  "spawn_overrides": {},
+  "step": "underground_structures",
+  "terrain_adaptation": "none"
+}

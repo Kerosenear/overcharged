@@ -1,0 +1,17 @@
+{
+  "textures": {
+    "particle": "overcharged:block/lapis_mark",
+    "texture": "overcharged:block/lapis_mark"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 16, 0],
+      "faces": {
+        "south": {
+          "texture": "#texture"
+        }
+      }
+    }
+  ]
+}

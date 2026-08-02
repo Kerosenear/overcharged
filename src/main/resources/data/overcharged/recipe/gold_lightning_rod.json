@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": { "G": { "item": "minecraft:gold_ingot" } },
+  "pattern": ["G", "G", "G"],
+  "result": { "count": 1, "id": "overcharged:gold_lightning_rod" }
+}

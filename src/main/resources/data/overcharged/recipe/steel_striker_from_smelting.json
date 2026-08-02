@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:smelting",
+  "ingredient": {
+    "item": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "overcharged:steel_striker"
+  },
+  "experience": 0.1,
+  "cookingtime": 200
+}

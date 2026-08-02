@@ -1,0 +1,17 @@
+{
+  "infused_water_ambient": {
+    "sounds": [
+      {
+        "name": "overcharged:infused_water_ambient",
+        "stream": true
+      }
+    ]
+  },
+  "injection_complete": {
+    "sounds": [
+      {
+        "name": "overcharged:injection_complete"
+      }
+    ]
+  }
+}

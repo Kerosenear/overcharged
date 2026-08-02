@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "E  ",
+    "EE ",
+    "EEE"
+  ],
+  "key": {
+    "E": {
+      "item": "overcharged:eclogite_bricks"
+    }
+  },
+  "result": {
+    "id": "overcharged:eclogite_brick_stairs",
+    "count": 4
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "portal": "overcharged:block/volcano_nether_portal",
+    "particle": "overcharged:block/volcano_nether_portal"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 1, 16],
+      "faces": {
+        "down": { "texture": "#portal" },
+        "up": { "texture": "#portal" }
+      }
+    }
+  ]
+}

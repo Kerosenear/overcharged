@@ -1,0 +1,25 @@
+package name.modid.mixin;
+
+import name.modid.CopperContent;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Mixin(RecipeManager.class)
+public class RecipeManagerMixin {
+	@ModifyVariable(method = "replaceRecipes", at = @At("HEAD"), argsOnly = true)
+	private Iterable<RecipeHolder<?>> removeCopperRecipes(Iterable<RecipeHolder<?>> recipes) {
+		List<RecipeHolder<?>> filtered = new ArrayList<>();
+		for (RecipeHolder<?> recipe : recipes) {
+			if (!CopperContent.usesCopper(recipe.value())) {
+				filtered.add(recipe);
+			}
+		}
+		return filtered;
+	}
+}

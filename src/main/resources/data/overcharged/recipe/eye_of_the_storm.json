@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "DWN",
+    " G "
+  ],
+  "key": {
+    "G": { "item": "minecraft:gold_ingot" },
+    "D": { "item": "minecraft:diamond" },
+    "W": { "item": "minecraft:gunpowder" },
+    "N": { "item": "minecraft:nether_wart" }
+  },
+  "result": {
+    "count": 1,
+    "id": "overcharged:eye_of_the_storm"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=up,powered=false": { "model": "overcharged:block/iron_lightning_rod" },
+    "facing=up,powered=true": { "model": "overcharged:block/iron_lightning_rod" },
+    "facing=down,powered=false": { "model": "overcharged:block/iron_lightning_rod", "x": 180 },
+    "facing=down,powered=true": { "model": "overcharged:block/iron_lightning_rod", "x": 180 },
+    "facing=north,powered=false": { "model": "overcharged:block/iron_lightning_rod", "x": 90 },
+    "facing=north,powered=true": { "model": "overcharged:block/iron_lightning_rod", "x": 90 },
+    "facing=south,powered=false": { "model": "overcharged:block/iron_lightning_rod", "x": 270 },
+    "facing=south,powered=true": { "model": "overcharged:block/iron_lightning_rod", "x": 270 },
+    "facing=west,powered=false": { "model": "overcharged:block/iron_lightning_rod", "x": 90, "y": 90 },
+    "facing=west,powered=true": { "model": "overcharged:block/iron_lightning_rod", "x": 90, "y": 90 },
+    "facing=east,powered=false": { "model": "overcharged:block/iron_lightning_rod", "x": 90, "y": 270 },
+    "facing=east,powered=true": { "model": "overcharged:block/iron_lightning_rod", "x": 90, "y": 270 }
+  }
+}

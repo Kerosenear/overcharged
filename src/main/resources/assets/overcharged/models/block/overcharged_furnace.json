@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "overcharged:block/overcharged_furnace/overcharged_furnace_front",
+    "side": "overcharged:block/overcharged_furnace/overcharged_furnace_side",
+    "top": "overcharged:block/overcharged_furnace/overcharged_furnace_top"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "overcharged:iron_helmet_part"
+    },
+    {
+      "item": "overcharged:iron_helmet_part"
+    },
+    {
+      "item": "overcharged:iron_helmet_part"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "minecraft:iron_helmet"
+  }
+}

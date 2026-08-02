@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": {
+      "tag": "minecraft:stone_crafting_materials"
+    },
+    "S": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "pattern": [
+    " S ",
+    " S ",
+    "###"
+  ],
+  "result": {
+    "count": 1,
+    "id": "overcharged:basic_brewing_stand"
+  }
+}

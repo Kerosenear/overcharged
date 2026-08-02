@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "type=bottom": { "model": "overcharged:block/eclogite_brick_slab" },
+    "type=top": { "model": "overcharged:block/eclogite_brick_slab", "x": 180, "uvlock": true },
+    "type=double": { "model": "overcharged:block/eclogite_bricks" }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "transportation",
+  "key": {
+    "S": { "item": "minecraft:stone" },
+    "T": { "item": "minecraft:stick" }
+  },
+  "pattern": [
+    "S S",
+    "STS",
+    "S S"
+  ],
+  "result": {
+    "count": 16,
+    "id": "minecraft:rail"
+  }
+}

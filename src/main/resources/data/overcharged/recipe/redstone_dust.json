@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    { "item": "minecraft:redstone" },
+    { "item": "minecraft:gold_nugget" },
+    { "item": "minecraft:gold_nugget" },
+    { "item": "minecraft:gold_nugget" }
+  ],
+  "result": {
+    "count": 1,
+    "id": "overcharged:redstone_dust"
+  }
+}

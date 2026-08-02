@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:hay_block"
+    }
+  ],
+  "result": {
+    "count": 9,
+    "id": "minecraft:wheat"
+  },
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:or",
+      "values": []
+    }
+  ]
+}
