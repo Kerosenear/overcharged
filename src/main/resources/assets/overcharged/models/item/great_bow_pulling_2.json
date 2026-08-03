@@ -1,0 +1,4 @@
+{
+  "parent": "overcharged:item/great_bow",
+  "textures": { "layer0": "overcharged:item/great_bow/great_bow_pulling_2" }
+}

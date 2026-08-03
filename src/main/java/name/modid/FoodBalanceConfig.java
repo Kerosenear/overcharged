@@ -82,6 +82,10 @@ public final class FoodBalanceConfig {
 				defaults.put(BuiltInRegistries.ITEM.getKey(item), defaultSettings(properties));
 			}
 		}
+		defaults.put(
+			ResourceLocation.fromNamespaceAndPath(Overcharged.MOD_ID, "overvorld_chorus_fruit"),
+			new FoodSettings(1.0F, 0.10F, List.of())
+		);
 		return defaults;
 	}
 

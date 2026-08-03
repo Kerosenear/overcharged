@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -68,6 +69,7 @@ import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.core.particles.SimpleParticleType;
@@ -80,6 +82,8 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.entity.monster.Witch;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import name.modid.mixin.AbstractArrowPierceAccessor;
 import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -113,6 +117,20 @@ public class Overcharged implements ModInitializer {
 		BuiltInRegistries.ITEM,
 		ResourceLocation.fromNamespaceAndPath(MOD_ID, "overcharged_ender_pearl"),
 		new OverchargedEnderpearlItem(new Item.Properties().stacksTo(100))
+	);
+	public static final Item GREAT_BOW = Registry.register(
+		BuiltInRegistries.ITEM,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "great_bow"),
+		new GreatBowItem(new Item.Properties().durability(384))
+	);
+	public static final Item REFINED_PAPER = registerItem("refined_paper");
+	public static final Item GREAT_BOOK = registerItem("great_book");
+	public static final Item OVERVORLD_CHORUS_FRUIT = Registry.register(
+		BuiltInRegistries.ITEM,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "overvorld_chorus_fruit"),
+		new OvervorldChorusFruitItem(new Item.Properties().food(
+			new FoodProperties.Builder().nutrition(2).saturationModifier(0.3F).alwaysEdible().build()
+		))
 	);
 	public static final Item MERCHANT_CHARTER = Registry.register(
 		BuiltInRegistries.ITEM,
@@ -197,6 +215,11 @@ public class Overcharged implements ModInitializer {
 		BuiltInRegistries.MOB_EFFECT,
 		ResourceLocation.fromNamespaceAndPath(MOD_ID, "encroaching_darkness"),
 		new EncroachingDarknessEffect()
+	);
+	public static final Holder<MobEffect> PRIMORDIAN_HEAT_EFFECT = Registry.registerForHolder(
+		BuiltInRegistries.MOB_EFFECT,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "primordian_heat"),
+		new PrimordianHeatEffect()
 	);
 	public static final Holder<Potion> POTION_OF_KINDNESS = Registry.registerForHolder(
 		BuiltInRegistries.POTION,
@@ -411,6 +434,11 @@ public class Overcharged implements ModInitializer {
 		ResourceLocation.fromNamespaceAndPath(MOD_ID, "injection_complete"),
 		SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(MOD_ID, "injection_complete"))
 	);
+	public static final SoundEvent GREAT_BOW_SHOOT = Registry.register(
+		BuiltInRegistries.SOUND_EVENT,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "great_bow"),
+		SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(MOD_ID, "great_bow"))
+	);
 	public static final Block INFUSED_WATER_CAULDRON = Registry.register(
 		BuiltInRegistries.BLOCK,
 		ResourceLocation.fromNamespaceAndPath(MOD_ID, "infused_water_cauldron"),
@@ -424,6 +452,9 @@ public class Overcharged implements ModInitializer {
 			.icon(() -> new ItemStack(OVERCHARGED_ENDER_PEARL))
 			.displayItems((parameters, output) -> {
 				output.accept(OVERCHARGED_ENDER_PEARL);
+				output.accept(GREAT_BOW);
+				output.accept(REFINED_PAPER);
+				output.accept(GREAT_BOOK);
 				output.accept(PERSONAL_PEARL);
 				output.accept(MERCHANT_CHARTER);
 				output.accept(SOMBER_CHARTER);
@@ -484,6 +515,8 @@ public class Overcharged implements ModInitializer {
 	private static final ResourceKey<PlacedFeature> SMALL_LAVA_POOL_SURFACE = placedFeatureKey("small_lava_pool_surface");
 	private static final ResourceKey<PlacedFeature> SMALL_LAVA_POOL_DESERT = placedFeatureKey("small_lava_pool_desert");
 	private static final ResourceKey<PlacedFeature> NATURAL_LAVA_SPRING_MID = placedFeatureKey("natural_lava_spring_mid");
+	private static final ResourceKey<PlacedFeature> SPARSE_REDSTONE_ORE = placedFeatureKey("sparse_redstone_ore");
+	private static final ResourceKey<PlacedFeature> SPARSE_REDSTONE_ORE_LOWER = placedFeatureKey("sparse_redstone_ore_lower");
 
 	// This logger is used to write text to the console and the log file.
 	// It is considered best practice to use your mod id as the logger's name.
@@ -493,7 +526,29 @@ public class Overcharged implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		PayloadTypeRegistry.playS2C().register(BucklerWindSoundPayload.TYPE, BucklerWindSoundPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(EnderChestAvailabilityPayload.TYPE, EnderChestAvailabilityPayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(DepositEnderChestPayload.TYPE, DepositEnderChestPayload.CODEC);
+		net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(
+			DepositEnderChestPayload.TYPE,
+			(payload, context) -> context.server().execute(() -> EnderChestStorage.depositMatchingItems(context.player()))
+		);
 		FoodBalanceConfig.initialize();
+		ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
+			if (entity instanceof net.minecraft.world.entity.LightningBolt lightningBolt) {
+				MegaLightningRod.attractAndTrackLightningBolt(lightningBolt, level);
+			}
+			if (entity instanceof AbstractArrow arrow && arrow.getOwner() instanceof ServerPlayer) {
+				PlayerArrowHolder arrowHolder = (PlayerArrowHolder) arrow;
+				if (arrow.getWeaponItem().is(Items.BOW) && !arrowHolder.overcharged$isBowAdjusted()) {
+					arrow.setBaseDamage(arrow.getBaseDamage() / 2.0D);
+					arrowHolder.overcharged$setBowAdjusted(true);
+				} else if (arrow.getWeaponItem().is(GREAT_BOW) && !arrowHolder.overcharged$isGreatBowArrow()) {
+					arrow.setBaseDamage(arrow.getBaseDamage() * 2.0D);
+					((AbstractArrowPierceAccessor) arrow).overcharged$setPierceLevel(Byte.MAX_VALUE);
+					arrowHolder.overcharged$setGreatBowArrow(true);
+				}
+			}
+		});
 		HostileMobDepthConfig.initialize();
 		VillagerTradeConfig.initialize();
 		BiomeModifications.create(ResourceLocation.fromNamespaceAndPath(MOD_ID, "remove_coal_ore_generation"))
@@ -502,6 +557,15 @@ public class Overcharged implements ModInitializer {
 				context.getGenerationSettings().removeFeature(GenerationStep.Decoration.UNDERGROUND_ORES, OrePlacements.ORE_COAL_LOWER);
 				context.getGenerationSettings().removeFeature(GenerationStep.Decoration.UNDERGROUND_ORES, OrePlacements.ORE_COPPER);
 				context.getGenerationSettings().removeFeature(GenerationStep.Decoration.UNDERGROUND_ORES, OrePlacements.ORE_COPPER_LARGE);
+			});
+		BiomeModifications.create(ResourceLocation.fromNamespaceAndPath(MOD_ID, "reduce_redstone_ore_generation"))
+			.add(ModificationPhase.REMOVALS, BiomeSelectors.foundInOverworld(), context -> {
+				context.getGenerationSettings().removeFeature(GenerationStep.Decoration.UNDERGROUND_ORES, OrePlacements.ORE_REDSTONE);
+				context.getGenerationSettings().removeFeature(GenerationStep.Decoration.UNDERGROUND_ORES, OrePlacements.ORE_REDSTONE_LOWER);
+			})
+			.add(ModificationPhase.ADDITIONS, BiomeSelectors.foundInOverworld(), context -> {
+				context.getGenerationSettings().addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, SPARSE_REDSTONE_ORE);
+				context.getGenerationSettings().addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, SPARSE_REDSTONE_ORE_LOWER);
 			});
 		BiomeModifications.create(ResourceLocation.fromNamespaceAndPath(MOD_ID, "replace_lava_lake_generation"))
 			.add(ModificationPhase.REMOVALS, BiomeSelectors.foundInOverworld(), context -> {
@@ -518,6 +582,8 @@ public class Overcharged implements ModInitializer {
 			.add(ModificationPhase.ADDITIONS, BiomeSelectors.includeByKey(Biomes.DESERT, Biomes.BADLANDS, Biomes.ERODED_BADLANDS, Biomes.WOODED_BADLANDS), context ->
 				context.getGenerationSettings().addFeature(GenerationStep.Decoration.LAKES, SMALL_LAVA_POOL_DESERT));
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> entries.addAfter(Items.ENDER_PEARL, OVERCHARGED_ENDER_PEARL));
+		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FOOD_AND_DRINKS).register(entries ->
+			entries.addAfter(Items.CHORUS_FRUIT, OVERVORLD_CHORUS_FRUIT));
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.INGREDIENTS).register(entries -> {
 			entries.accept(MERCHANT_CHARTER);
 			entries.accept(SOMBER_CHARTER);
@@ -537,12 +603,15 @@ public class Overcharged implements ModInitializer {
 			entries.accept(STEEL_STRIKER);
 			entries.accept(INFUSED_POWDER);
 			entries.accept(OVERCHARGED_COIL);
+			entries.accept(REFINED_PAPER);
+			entries.accept(GREAT_BOOK);
 		});
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> {
 			entries.addAfter(OVERCHARGED_ENDER_PEARL, PERSONAL_PEARL);
 			entries.addAfter(Items.FLINT_AND_STEEL, FLINT_AND_STICK);
 		});
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.COMBAT).register(entries -> {
+			entries.addAfter(Items.BOW, GREAT_BOW);
 			entries.accept(HEAVY_SHIELD);
 			entries.accept(BUCKLER);
 		});
@@ -643,8 +712,11 @@ public class Overcharged implements ModInitializer {
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
 			SwampBarrier.relocateInitialSpawn(handler.player);
 			giveStartingApple(handler.player);
+			EnderChestStorage.sync(handler.player);
 		});
-		ServerChunkEvents.CHUNK_LOAD.register(CopycatMarkers::migrateLegacyCopycats);
+		ServerChunkEvents.CHUNK_LOAD.register((level, chunk) -> {
+			CopycatMarkers.migrateLegacyCopycats(level, chunk);
+		});
 		PlayerBlockBreakEvents.BEFORE.register((level, player, position, state, blockEntity) -> {
 			if (level instanceof net.minecraft.server.level.ServerLevel serverLevel
 				&& CopycatMarkers.isCopycat(serverLevel, position)) {
@@ -664,6 +736,7 @@ public class Overcharged implements ModInitializer {
 				updateEmptyStomachEffect(player);
 				updateIlluminationEffect(player);
 				updateEncroachingDarknessEffect(player);
+				updatePrimordianHeatEffect(player);
 				SnowGolemSpawner.tick(player);
 				ShieldMechanics.tick(player);
 				MinecartControl.tick(player);
@@ -676,6 +749,7 @@ public class Overcharged implements ModInitializer {
 			PersonalPearlTracker.tick(server);
 			ModRecipeUnlocker.tick(server);
 			InjectionManager.tick(server);
+			MegaLightningRod.tick();
 		});
 		FabricBrewingRecipeRegistryBuilder.BUILD.register(builder ->
 			builder.registerPotionRecipe(Potions.AWKWARD, Ingredient.of(TRAPPED_GLEAM), POTION_OF_KINDNESS));
@@ -1024,6 +1098,13 @@ public class Overcharged implements ModInitializer {
 
 	private static void updateEncroachingDarknessEffect(ServerPlayer player) {
 		UUID playerId = player.getUUID();
+		if (player.level().dimension() == net.minecraft.world.level.Level.NETHER
+			|| player.isCreative()
+			|| player.isSpectator()) {
+			DARKNESS_TICKS.remove(playerId);
+			player.removeEffect(ENCROACHING_DARKNESS_EFFECT);
+			return;
+		}
 		boolean hasNightVision = player.hasEffect(MobEffects.NIGHT_VISION);
 		boolean isInCompleteDarkness = player.level().getMaxLocalRawBrightness(player.blockPosition()) == 0;
 		if (hasNightVision || hasDynamicLightSource(player) || !isInCompleteDarkness) {
@@ -1043,6 +1124,43 @@ public class Overcharged implements ModInitializer {
 				false,
 				true
 			));
+		}
+	}
+
+	private static void updatePrimordianHeatEffect(ServerPlayer player) {
+		if (player.level().dimension() != net.minecraft.world.level.Level.NETHER || player.isSpectator()) {
+		removePrimordianHeatEffect(player);
+			return;
+		}
+
+		int strength = PrimordianHeatEffect.strengthAt(player.getY());
+		if (strength < 0) {
+			removePrimordianHeatEffect(player);
+			return;
+		}
+
+		MobEffectInstance currentEffect = player.getEffect(PRIMORDIAN_HEAT_EFFECT);
+		if (currentEffect == null || currentEffect.getAmplifier() != strength
+			|| currentEffect.getDuration() != MobEffectInstance.INFINITE_DURATION) {
+			player.removeEffect(PRIMORDIAN_HEAT_EFFECT);
+			player.addEffect(new MobEffectInstance(
+				PRIMORDIAN_HEAT_EFFECT,
+				MobEffectInstance.INFINITE_DURATION,
+				strength,
+				false,
+				false,
+				true
+			));
+		}
+		player.setRemainingFireTicks(2);
+		if (player.tickCount % 20 == 0) {
+			player.hurt(player.damageSources().magic(), strength == 0 ? 0.3F : 5.0F);
+		}
+	}
+
+	private static void removePrimordianHeatEffect(ServerPlayer player) {
+		if (player.removeEffect(PRIMORDIAN_HEAT_EFFECT)) {
+			player.clearFire();
 		}
 	}
 

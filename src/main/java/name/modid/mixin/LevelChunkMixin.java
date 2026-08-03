@@ -1,6 +1,7 @@
 package name.modid.mixin;
 
 import name.modid.EndPortalManager;
+import name.modid.EnderChestStorage;
 import name.modid.VanillaPortalTeleports;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -37,6 +38,7 @@ public class LevelChunkMixin {
 		if (chunk.getLevel() instanceof ServerLevel level) {
 			EndPortalManager.onBlockChanged(level, position, oldState, newState);
 			VanillaPortalTeleports.onBlockChanged(level, position, oldState, newState);
+			EnderChestStorage.onBlockChanged(level, position, oldState.is(Blocks.ENDER_CHEST), newState.is(Blocks.ENDER_CHEST));
 		}
 	}
 }

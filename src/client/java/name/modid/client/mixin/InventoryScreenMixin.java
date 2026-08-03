@@ -1,5 +1,9 @@
 package name.modid.client.mixin;
 
+import name.modid.DepositEnderChestPayload;
+import name.modid.client.EnderChestClientState;
+import name.modid.client.StashButton;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.resources.ResourceLocation;
@@ -11,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(InventoryScreen.class)
-public class InventoryScreenMixin {
+public abstract class InventoryScreenMixin {
 	private static final ResourceLocation SLOT_SPRITE =
 		ResourceLocation.withDefaultNamespace("container/slot");
 	private static final int[][] EXTRA_CRAFTING_SLOTS = {
@@ -25,6 +29,19 @@ public class InventoryScreenMixin {
 	@ModifyConstant(method = {"init", "method_19891"}, constant = @Constant(intValue = 104))
 	private int moveRecipeBookButtonBesideCraftingGrid(int original) {
 		return 152;
+	}
+
+	@Inject(method = "init", at = @At("TAIL"))
+	private void addEnderChestDepositButton(CallbackInfo callbackInfo) {
+		if (!EnderChestClientState.isAvailable()) {
+			return;
+		}
+		AbstractContainerScreenAccessor screen = (AbstractContainerScreenAccessor) this;
+		((ScreenWidgetAdder) (Object) this).overcharged$addRenderableWidget(new StashButton(
+			screen.overcharged$getLeftPos() - 22,
+			screen.overcharged$getTopPos() + 4,
+			() -> ClientPlayNetworking.send(new DepositEnderChestPayload())
+		));
 	}
 
 	@Inject(method = "renderBg", at = @At("TAIL"))

@@ -3,8 +3,10 @@ package name.modid;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Blocks;
@@ -63,6 +65,7 @@ public final class VanillaPortalTeleports {
 		PortalData data = get(level);
 		data.prune(level);
 		if (data.portalAnchors.size() != MAX_ACTIVE_PORTALS) {
+			showMissingPairMessage(level, entity, position, data);
 			return null;
 		}
 
@@ -95,6 +98,16 @@ public final class VanillaPortalTeleports {
 			entity.getXRot(),
 			DimensionTransition.PLAY_PORTAL_SOUND
 		);
+	}
+
+	private static void showMissingPairMessage(ServerLevel level, Entity entity, BlockPos position, PortalData data) {
+		if (data.portalAnchors.size() != 1 || !(entity instanceof ServerPlayer player)) {
+			return;
+		}
+		Set<Long> component = findPortalComponent(level, position);
+		if (!component.isEmpty() && data.portalAnchors.contains(findAnchor(component))) {
+			player.displayClientMessage(Component.translatable("message.overcharged.teleport_needs_pair"), true);
+		}
 	}
 
 	private static Vec3 findExitPosition(ServerLevel level, BlockPos portalPosition) {

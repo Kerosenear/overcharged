@@ -20,6 +20,10 @@ public class NetherBiomePresetMixin {
 		Function<Object, Object> biomeFactory,
 		Object biomeKey
 	) {
-		return biomeFactory.apply(biomeKey.equals(Biomes.BASALT_DELTAS) ? Biomes.NETHER_WASTES : biomeKey);
+		return biomeFactory.apply(
+			biomeKey.equals(Biomes.BASALT_DELTAS) || biomeKey.equals(Biomes.WARPED_FOREST)
+				? Biomes.NETHER_WASTES
+				: biomeKey
+		);
 	}
 }

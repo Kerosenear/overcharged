@@ -120,18 +120,18 @@ public final class EclogiteWorldgen {
 
 	private static boolean isBasaltPatch(BlockPos position) {
 		return BASALT_PATCH_NOISE.getValue(
-			position.getX() / 18.0,
-			position.getY() / 13.0,
-			position.getZ() / 18.0
-		) > 0.74;
+			position.getX() / 46.0,
+			position.getY() / 28.0,
+			position.getZ() / 46.0
+		) > 0.60;
 	}
 
 	private static boolean isBlackstonePatch(BlockPos position) {
 		return BLACKSTONE_PATCH_NOISE.getValue(
-			position.getX() / 16.0,
-			position.getY() / 11.0,
-			position.getZ() / 16.0
-		) > 0.79;
+			position.getX() / 40.0,
+			position.getY() / 24.0,
+			position.getZ() / 40.0
+		) > 0.66;
 	}
 
 	private static BlockState eclogiteLayerState(BlockPos position) {

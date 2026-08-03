@@ -6,6 +6,8 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.AxeItem;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -21,6 +23,23 @@ public class ObsidianBlockStateMixin {
 			|| state.is(Blocks.DRIPSTONE_BLOCK)
 			|| state.is(Blocks.POINTED_DRIPSTONE)) {
 			callbackInfo.setReturnValue(-1.0F);
+		}
+		if (state.is(Blocks.ENDER_CHEST)) {
+			callbackInfo.setReturnValue(2.5F);
+		}
+	}
+
+	@Inject(method = "getDestroyProgress", at = @At("HEAD"), cancellable = true)
+	private void makeEnderChestBreakLikeWood(
+		Player player,
+		BlockGetter level,
+		BlockPos position,
+		CallbackInfoReturnable<Float> callbackInfo
+	) {
+		BlockState state = (BlockState) (Object) this;
+		if (state.is(Blocks.ENDER_CHEST)) {
+			float speed = player.getMainHandItem().getItem() instanceof AxeItem ? player.getDestroySpeed(state) : 1.0F;
+			callbackInfo.setReturnValue(speed / 75.0F);
 		}
 	}
 

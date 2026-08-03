@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "overcharged:overcharged_furnace",
     "overcharged:eclogite",
     "overcharged:tough_basalt",
     "overcharged:cobbled_eclogite",

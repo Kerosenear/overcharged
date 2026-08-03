@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RRR",
+    " B "
+  ],
+  "key": {
+    "R": { "item": "overcharged:refined_paper" },
+    "B": { "item": "minecraft:book" }
+  },
+  "result": {
+    "id": "overcharged:great_book",
+    "count": 1
+  }
+}

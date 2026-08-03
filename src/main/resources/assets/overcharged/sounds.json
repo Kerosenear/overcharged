@@ -13,5 +13,12 @@
         "name": "overcharged:injection_complete"
       }
     ]
+  },
+  "great_bow": {
+    "sounds": [
+      {
+        "name": "overcharged:great_bow"
+      }
+    ]
   }
 }

@@ -3,10 +3,12 @@ package name.modid;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Portal;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -17,6 +19,8 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class VolcanoNetherPortalBlock extends Block implements Portal {
+	private static final int SAFE_DESTINATION_SEARCH_RADIUS = 6;
+
 	public VolcanoNetherPortalBlock(BlockBehaviour.Properties properties) {
 		super(properties);
 	}
@@ -42,6 +46,9 @@ public class VolcanoNetherPortalBlock extends Block implements Portal {
 		ServerLevel nether = level.getServer().getLevel(Level.NETHER);
 		if (nether == null) {
 			return null;
+		}
+		if (entity instanceof ServerPlayer player) {
+			((NetherPortalOriginHolder) player).overcharged$setNetherPortalOrigin(level.dimension(), position);
 		}
 
 		BlockPos destination = findSafeDestination(nether, position);
@@ -73,13 +80,13 @@ public class VolcanoNetherPortalBlock extends Block implements Portal {
 	private static BlockPos findSafeDestination(ServerLevel level, BlockPos source) {
 		int centerX = Math.floorDiv(source.getX(), 8);
 		int centerZ = Math.floorDiv(source.getZ(), 8);
-		for (int radius = 0; radius <= 16; radius++) {
+		for (int radius = 0; radius <= SAFE_DESTINATION_SEARCH_RADIUS; radius++) {
 			for (int offsetX = -radius; offsetX <= radius; offsetX++) {
 				for (int offsetZ = -radius; offsetZ <= radius; offsetZ++) {
 					if (Math.max(Math.abs(offsetX), Math.abs(offsetZ)) != radius) {
 						continue;
 					}
-					for (int y = 110; y >= 20; y--) {
+					for (int y = 110; y > PrimordianHeatEffect.FIRST_LEVEL_MAX_Y; y--) {
 						BlockPos candidate = new BlockPos(centerX + offsetX, y, centerZ + offsetZ);
 						if (isSafeDestination(level, candidate)) {
 							return candidate;
@@ -88,11 +95,27 @@ public class VolcanoNetherPortalBlock extends Block implements Portal {
 				}
 			}
 		}
-		return level.getSharedSpawnPos().above();
+		return createArrivalPlatform(level, new BlockPos(centerX, 90, centerZ));
+	}
+
+	private static BlockPos createArrivalPlatform(ServerLevel level, BlockPos arrival) {
+		BlockPos.MutableBlockPos position = new BlockPos.MutableBlockPos();
+		for (int offsetX = -2; offsetX <= 2; offsetX++) {
+			for (int offsetZ = -2; offsetZ <= 2; offsetZ++) {
+				position.set(arrival.getX() + offsetX, arrival.getY() - 1, arrival.getZ() + offsetZ);
+				level.setBlock(position, Blocks.NETHERRACK.defaultBlockState(), 3);
+				for (int offsetY = 0; offsetY <= 3; offsetY++) {
+					position.set(arrival.getX() + offsetX, arrival.getY() + offsetY, arrival.getZ() + offsetZ);
+					level.setBlock(position, Blocks.AIR.defaultBlockState(), 3);
+				}
+			}
+		}
+		return arrival;
 	}
 
 	private static boolean isSafeDestination(ServerLevel level, BlockPos position) {
-		return level.isEmptyBlock(position)
+		return PrimordianHeatEffect.strengthAt(position.getY()) < 0
+			&& level.isEmptyBlock(position)
 			&& level.isEmptyBlock(position.above())
 			&& level.getBlockState(position.below()).isFaceSturdy(level, position.below(), Direction.UP);
 	}

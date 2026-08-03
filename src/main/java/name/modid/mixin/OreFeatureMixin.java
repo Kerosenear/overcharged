@@ -41,6 +41,7 @@ public class OreFeatureMixin {
 		BlockState existingState = section.getBlockState(localX, localY, localZ);
 		if (state.is(net.minecraft.world.level.block.Blocks.GRAVEL)
 			&& (existingState.is(name.modid.Overcharged.ECLOGITE)
+				|| existingState.is(net.minecraft.world.level.block.Blocks.DEEPSLATE)
 				|| existingState.is(name.modid.Overcharged.TOUGH_BASALT)
 				|| existingState.is(net.minecraft.world.level.block.Blocks.BASALT)
 				|| existingState.is(net.minecraft.world.level.block.Blocks.BLACKSTONE))) {

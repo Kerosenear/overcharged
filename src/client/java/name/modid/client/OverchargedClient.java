@@ -3,6 +3,7 @@ package name.modid.client;
 import name.modid.Overcharged;
 import name.modid.FoodSpecialEffects;
 import name.modid.BucklerWindSoundPayload;
+import name.modid.EnderChestAvailabilityPayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
@@ -16,6 +17,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandler;
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Items;
@@ -25,11 +28,15 @@ import org.thinkingstudio.ryoamiclights.api.DynamicLightHandlers;
 public class OverchargedClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
+		registerGreatBowProperties();
 		registerRyoamicLightsIntegration();
 		ClientPlayNetworking.registerGlobalReceiver(BucklerWindSoundPayload.TYPE, (payload, context) ->
 			context.client().execute(() -> Minecraft.getInstance().getSoundManager().play(
 				SimpleSoundInstance.forUI(SoundEvents.BREEZE_WHIRL, 1.2F, 2.5F)
 			))
+		);
+		ClientPlayNetworking.registerGlobalReceiver(EnderChestAvailabilityPayload.TYPE, (payload, context) ->
+			context.client().execute(() -> EnderChestClientState.setAvailable(payload.available()))
 		);
 		BlockRenderLayerMap.INSTANCE.putBlock(Overcharged.ROSE_OF_LAPIS, RenderType.cutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(Overcharged.LAPIS_MARK, RenderType.cutout());
@@ -59,6 +66,21 @@ public class OverchargedClient implements ClientModInitializer {
 		ColorProviderRegistry.BLOCK.register(
 			(state, world, position, tintIndex) -> tintIndex == 0 ? 0x6D706D : 0xFFFFFF,
 			Overcharged.SLUDGE_CAULDRON
+		);
+	}
+
+	private static void registerGreatBowProperties() {
+		ItemProperties.register(
+			Overcharged.GREAT_BOW,
+			ResourceLocation.withDefaultNamespace("pulling"),
+			(stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0F : 0.0F
+		);
+		ItemProperties.register(
+			Overcharged.GREAT_BOW,
+			ResourceLocation.withDefaultNamespace("pull"),
+			(stack, level, entity, seed) -> entity == null || !entity.isUsingItem() || entity.getUseItem() != stack
+				? 0.0F
+				: (stack.getUseDuration(entity) - entity.getUseItemRemainingTicks()) / 40.0F
 		);
 	}
 
