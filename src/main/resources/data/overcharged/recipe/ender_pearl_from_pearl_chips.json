@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["CC", "CC"],
+  "key": {
+    "C": { "item": "overcharged:pearl_chip" }
+  },
+  "result": { "id": "minecraft:ender_pearl", "count": 1 }
+}

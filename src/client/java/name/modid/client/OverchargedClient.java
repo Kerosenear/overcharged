@@ -3,7 +3,10 @@ package name.modid.client;
 import name.modid.Overcharged;
 import name.modid.FoodSpecialEffects;
 import name.modid.BucklerWindSoundPayload;
+import name.modid.CopycatMarkerPayload;
+import name.modid.CopycatMarkers;
 import name.modid.EnderChestAvailabilityPayload;
+import name.modid.EnderChestCooldownPayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
@@ -18,10 +21,13 @@ import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandler;
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Items;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.alchemy.PotionContents;
 import org.thinkingstudio.ryoamiclights.api.DynamicLightHandler;
 import org.thinkingstudio.ryoamiclights.api.DynamicLightHandlers;
 
@@ -38,9 +44,19 @@ public class OverchargedClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(EnderChestAvailabilityPayload.TYPE, (payload, context) ->
 			context.client().execute(() -> EnderChestClientState.setAvailable(payload.available()))
 		);
+		ClientPlayNetworking.registerGlobalReceiver(EnderChestCooldownPayload.TYPE, (payload, context) ->
+			context.client().execute(() -> EnderChestClientState.startCooldown(payload.ticks()))
+		);
+		ClientPlayNetworking.registerGlobalReceiver(CopycatMarkerPayload.TYPE, (payload, context) ->
+			context.client().execute(() -> CopycatMarkers.applyClientUpdate(payload))
+		);
 		BlockRenderLayerMap.INSTANCE.putBlock(Overcharged.ROSE_OF_LAPIS, RenderType.cutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(Overcharged.LAPIS_MARK, RenderType.cutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(Overcharged.BASIC_BREWING_STAND, RenderType.cutout());
+		BlockRenderLayerMap.INSTANCE.putBlock(Overcharged.ENDER_SEAL_BLOCK, RenderType.cutout());
+		BlockRenderLayerMap.INSTANCE.putBlock(Overcharged.POTION_TRAP_BLOCK, RenderType.cutout());
+		BlockRenderLayerMap.INSTANCE.putBlock(Overcharged.POWDER_EXTRACTOR, RenderType.translucent());
+		MenuScreens.register(Overcharged.POWDER_EXTRACTOR_MENU, PowderExtractorScreen::new);
 		BlockEntityRendererRegistry.register(Overcharged.COPYCAT_DUST_BLOCK_ENTITY, CopycatDustBlockEntityRenderer::new);
 		BlockRenderLayerMap.INSTANCE.putFluids(
 			RenderType.translucent(),
@@ -67,6 +83,23 @@ public class OverchargedClient implements ClientModInitializer {
 			(state, world, position, tintIndex) -> tintIndex == 0 ? 0x6D706D : 0xFFFFFF,
 			Overcharged.SLUDGE_CAULDRON
 		);
+		ColorProviderRegistry.BLOCK.register(
+			(state, world, position, tintIndex) -> tintIndex == 0 && world != null && position != null
+				&& world.getBlockEntity(position) instanceof name.modid.PotionTrapBlockEntity trap
+				&& trap.isArmed()
+				? trap.getPotionColor()
+				: 0xFFFFFF,
+			Overcharged.POTION_TRAP_BLOCK
+		);
+		ColorProviderRegistry.ITEM.register(
+			(stack, tintIndex) -> tintIndex == 1 ? getPotionTrapColor(stack) : 0xFFFFFF,
+			Overcharged.POTION_TRAP
+		);
+	}
+
+	private static int getPotionTrapColor(net.minecraft.world.item.ItemStack stack) {
+		PotionContents contents = stack.get(DataComponents.POTION_CONTENTS);
+		return contents == null ? 0xFFFFFF : contents.getColor();
 	}
 
 	private static void registerGreatBowProperties() {

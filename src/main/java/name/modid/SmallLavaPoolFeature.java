@@ -56,11 +56,43 @@ public class SmallLavaPoolFeature extends Feature<NoneFeatureConfiguration> {
 			return false;
 		}
 
+		boolean magmaPool = random.nextInt(3) == 0;
 		for (BlockPos position : pool) {
-			level.setBlock(position, Blocks.LAVA.defaultBlockState(), 3);
-			level.scheduleTick(position, Fluids.LAVA, 0);
+			level.setBlock(position.below(), Blocks.STONE.defaultBlockState(), 3);
+			for (Direction direction : HORIZONTAL_DIRECTIONS) {
+				BlockPos neighbor = position.relative(direction);
+				if (!selected.contains(neighbor)) {
+					level.setBlock(neighbor, Blocks.STONE.defaultBlockState(), 3);
+				}
+			}
+			placeScatteredStone(level, random, position, selected);
+			if (magmaPool) {
+				level.setBlock(position, Blocks.MAGMA_BLOCK.defaultBlockState(), 3);
+			} else {
+				level.setBlock(position, Blocks.LAVA.defaultBlockState(), 3);
+				level.scheduleTick(position, Fluids.LAVA, 0);
+			}
 		}
 		return true;
+	}
+
+	private static void placeScatteredStone(
+		WorldGenLevel level,
+		RandomSource random,
+		BlockPos center,
+		Set<BlockPos> pool
+	) {
+		for (int xOffset = -2; xOffset <= 2; xOffset++) {
+			for (int zOffset = -2; zOffset <= 2; zOffset++) {
+				if (Math.max(Math.abs(xOffset), Math.abs(zOffset)) != 2 || random.nextFloat() >= 0.35F) {
+					continue;
+				}
+				BlockPos position = center.offset(xOffset, 0, zOffset);
+				if (!pool.contains(position) && level.getBlockState(position).isSolid()) {
+					level.setBlock(position, Blocks.STONE.defaultBlockState(), 3);
+				}
+			}
+		}
 	}
 
 	private static boolean isUsablePoolFloor(WorldGenLevel level, BlockPos position) {

@@ -25,11 +25,14 @@ public class OverworldBiomeBuilderMixin {
 	private static final long WEIRDNESS_EXPANSION = Climate.quantizeCoord(0.08F);
 
 	@ModifyVariable(method = "addBiomes", at = @At("HEAD"), argsOnly = true)
-	private Consumer<Pair<Climate.ParameterPoint, ResourceKey<Biome>>> increaseSwampFrequency(
+	private Consumer<Pair<Climate.ParameterPoint, ResourceKey<Biome>>> configureOverworldBiomes(
 		Consumer<Pair<Climate.ParameterPoint, ResourceKey<Biome>>> original
 	) {
 		return entry -> {
 			ResourceKey<Biome> biome = entry.getSecond();
+			if (biome.equals(Biomes.CHERRY_GROVE)) {
+				return;
+			}
 			if (biome.equals(Biomes.SWAMP) || biome.equals(Biomes.MANGROVE_SWAMP)) {
 				original.accept(Pair.of(expandSwampRegion(entry.getFirst()), biome));
 			}

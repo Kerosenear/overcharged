@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "overcharged:item/empty_potion_trap",
+    "layer1": "overcharged:item/potion_trap_tint_overlay"
+  }
+}

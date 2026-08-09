@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [" I ", "ICI"],
+  "key": {
+    "I": { "item": "minecraft:iron_ingot" },
+    "C": { "item": "overcharged:pearl_chip" }
+  },
+  "result": { "id": "overcharged:ender_seal", "count": 1 }
+}

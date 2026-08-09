@@ -10,6 +10,7 @@ public final class TableOnlyRecipes {
 		ResourceLocation.fromNamespaceAndPath(Overcharged.MOD_ID, "iron_chestplate_part"),
 		ResourceLocation.fromNamespaceAndPath(Overcharged.MOD_ID, "iron_leggings_part"),
 		ResourceLocation.fromNamespaceAndPath(Overcharged.MOD_ID, "iron_boots_part"),
+		ResourceLocation.withDefaultNamespace("anvil"),
 		ResourceLocation.withDefaultNamespace("iron_helmet"),
 		ResourceLocation.withDefaultNamespace("iron_chestplate"),
 		ResourceLocation.withDefaultNamespace("iron_leggings"),

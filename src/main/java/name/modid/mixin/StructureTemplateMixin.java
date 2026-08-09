@@ -50,7 +50,8 @@ public class StructureTemplateMixin {
 				&& info.state().is(Blocks.BREWING_STAND);
 			boolean replaceFurnaceVariant = info.state().is(Blocks.SMOKER)
 				|| info.state().is(Blocks.BLAST_FURNACE);
-			if (!replaceBrewingStand && !replaceFurnaceVariant) {
+			boolean removeGrindstone = info.state().is(Blocks.GRINDSTONE);
+			if (!replaceBrewingStand && !replaceFurnaceVariant && !removeGrindstone) {
 				continue;
 			}
 			if (replaced == null) {
@@ -65,6 +66,14 @@ public class StructureTemplateMixin {
 				replaced.set(index, new StructureTemplate.StructureBlockInfo(
 					info.pos(),
 					furnaceState,
+					null
+				));
+				continue;
+			}
+			if (removeGrindstone) {
+				replaced.set(index, new StructureTemplate.StructureBlockInfo(
+					info.pos(),
+					Blocks.AIR.defaultBlockState(),
 					null
 				));
 				continue;

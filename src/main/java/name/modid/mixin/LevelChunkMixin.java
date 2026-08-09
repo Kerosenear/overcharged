@@ -2,6 +2,8 @@ package name.modid.mixin;
 
 import name.modid.EndPortalManager;
 import name.modid.EnderChestStorage;
+import name.modid.CopycatMarkers;
+import name.modid.HomePortalLinks;
 import name.modid.VanillaPortalTeleports;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -22,7 +24,7 @@ public class LevelChunkMixin {
 		boolean moved,
 		CallbackInfoReturnable<BlockState> callbackInfo
 	) {
-		if (newState.is(Blocks.POWERED_RAIL)) {
+		if (newState.is(Blocks.POWERED_RAIL) || newState.is(Blocks.GRINDSTONE)) {
 			callbackInfo.setReturnValue(null);
 		}
 	}
@@ -36,7 +38,11 @@ public class LevelChunkMixin {
 
 		LevelChunk chunk = (LevelChunk) (Object) this;
 		if (chunk.getLevel() instanceof ServerLevel level) {
+			if (newState.isAir()) {
+				CopycatMarkers.remove(level, position);
+			}
 			EndPortalManager.onBlockChanged(level, position, oldState, newState);
+			HomePortalLinks.onBlockChanged(level, position);
 			VanillaPortalTeleports.onBlockChanged(level, position, oldState, newState);
 			EnderChestStorage.onBlockChanged(level, position, oldState.is(Blocks.ENDER_CHEST), newState.is(Blocks.ENDER_CHEST));
 		}

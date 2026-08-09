@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PGP",
+    "GPG",
+    "PGP"
+  ],
+  "key": {
+    "G": { "item": "minecraft:gold_ingot" },
+    "P": { "item": "overcharged:pure_gold_ingot" }
+  },
+  "result": {
+    "id": "overcharged:pure_gold_block",
+    "count": 1
+  }
+}

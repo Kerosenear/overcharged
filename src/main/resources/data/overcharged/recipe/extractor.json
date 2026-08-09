@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    " G ",
+    "DDD"
+  ],
+  "key": {
+    "P": { "item": "overcharged:pure_gold_ingot" },
+    "G": { "item": "minecraft:glass" },
+    "D": { "item": "minecraft:cobbled_deepslate" }
+  },
+  "result": {
+    "id": "overcharged:extractor",
+    "count": 1
+  }
+}

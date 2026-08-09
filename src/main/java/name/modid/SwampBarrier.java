@@ -1,6 +1,7 @@
 package name.modid;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -23,6 +24,10 @@ import java.util.WeakHashMap;
 public final class SwampBarrier {
 	private static final int MINIMUM_SWAMP_AREA = 16 * 16;
 	private static final int BOTTOM_DEPTH = 15;
+	private static final int SPAWN_SAFETY_RADIUS = 96;
+	private static final int SPAWN_SEARCH_RADIUS = 512;
+	private static final int SPAWN_SEARCH_STEP = 32;
+	private static final String SPAWN_CHECK_TAG = "overcharged_swamp_spawn_checked_v2";
 	private static final Map<ServerLevel, Map<Long, Boolean>> PROTECTED_COLUMNS = new WeakHashMap<>();
 	private static final Map<UUID, Long> LAST_TOUCH_MESSAGES = new HashMap<>();
 
@@ -59,17 +64,15 @@ public final class SwampBarrier {
 	public static void relocateInitialSpawn(ServerPlayer player) {
 		if (!(player.level() instanceof ServerLevel level)
 			|| level.dimension() != Level.OVERWORLD
-			|| player.getTags().contains("overcharged_swamp_spawn_checked")) {
+			|| player.getTags().contains(SPAWN_CHECK_TAG)) {
 			return;
 		}
 
-		if (isSwampColumn(level, player.getBlockX(), player.getBlockZ())) {
-			Vec3 safePosition = findNearestNonSwampSpawn(level, player.blockPosition());
-			if (safePosition != null) {
-				player.teleportTo(level, safePosition.x, safePosition.y, safePosition.z, player.getYRot(), player.getXRot());
-			}
+		Vec3 safePosition = findSafeInitialSpawn(level, player.blockPosition());
+		if (safePosition != null) {
+			player.teleportTo(level, safePosition.x, safePosition.y, safePosition.z, player.getYRot(), player.getXRot());
 		}
-		player.addTag("overcharged_swamp_spawn_checked");
+		player.addTag(SPAWN_CHECK_TAG);
 	}
 
 	private static boolean isActive(ServerLevel level) {
@@ -147,16 +150,16 @@ public final class SwampBarrier {
 		}
 	}
 
-	private static Vec3 findNearestNonSwampSpawn(ServerLevel level, BlockPos origin) {
-		for (int radius = 1; radius <= 96; radius++) {
-			for (int offsetX = -radius; offsetX <= radius; offsetX++) {
-				for (int offsetZ = -radius; offsetZ <= radius; offsetZ++) {
-					if (Math.max(Math.abs(offsetX), Math.abs(offsetZ)) != radius) {
+	private static Vec3 findSafeInitialSpawn(ServerLevel level, BlockPos origin) {
+		for (int radius = 0; radius <= SPAWN_SEARCH_RADIUS; radius += SPAWN_SEARCH_STEP) {
+			for (int offsetX = -radius; offsetX <= radius; offsetX += SPAWN_SEARCH_STEP) {
+				for (int offsetZ = -radius; offsetZ <= radius; offsetZ += SPAWN_SEARCH_STEP) {
+					if (radius != 0 && Math.max(Math.abs(offsetX), Math.abs(offsetZ)) != radius) {
 						continue;
 					}
 					int x = origin.getX() + offsetX;
 					int z = origin.getZ() + offsetZ;
-					if (!isSwampColumn(level, x, z)) {
+					if (isSafeInitialSpawnArea(level, x, z)) {
 						int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
 						return new Vec3(x + 0.5D, y, z + 0.5D);
 					}
@@ -164,6 +167,26 @@ public final class SwampBarrier {
 			}
 		}
 		return null;
+	}
+
+	private static boolean isSafeInitialSpawnArea(ServerLevel level, int centerX, int centerZ) {
+		int spawnY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, centerX, centerZ);
+		BlockPos spawnPosition = new BlockPos(centerX, spawnY, centerZ);
+		if (!level.isEmptyBlock(spawnPosition)
+			|| !level.isEmptyBlock(spawnPosition.above())
+			|| !level.getFluidState(spawnPosition).isEmpty()
+			|| !level.getBlockState(spawnPosition.below()).isFaceSturdy(level, spawnPosition.below(), Direction.UP)) {
+			return false;
+		}
+
+		for (int xOffset = -SPAWN_SAFETY_RADIUS; xOffset <= SPAWN_SAFETY_RADIUS; xOffset += 8) {
+			for (int zOffset = -SPAWN_SAFETY_RADIUS; zOffset <= SPAWN_SAFETY_RADIUS; zOffset += 8) {
+				if (isSwampColumn(level, centerX + xOffset, centerZ + zOffset)) {
+					return false;
+				}
+			}
+		}
+		return true;
 	}
 
 	private record Column(int x, int z) {

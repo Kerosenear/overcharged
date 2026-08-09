@@ -4,6 +4,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -22,11 +25,13 @@ public class CopycatMarkers extends SavedData {
 		DataFixTypes.LEVEL
 	);
 	private final Set<Long> positions = new HashSet<>();
+	private static final java.util.Map<net.minecraft.resources.ResourceLocation, Set<Long>> CLIENT_POSITIONS = new java.util.HashMap<>();
 
 	public static void mark(ServerLevel level, BlockPos position) {
 		CopycatMarkers markers = get(level);
 		if (markers.positions.add(position.asLong())) {
 			markers.setDirty();
+			syncPosition(level, position, true);
 		}
 	}
 
@@ -34,10 +39,48 @@ public class CopycatMarkers extends SavedData {
 		return get(level).positions.contains(position.asLong());
 	}
 
+	public static boolean isCopycat(BlockGetter level, BlockPos position) {
+		if (level instanceof ServerLevel serverLevel) {
+			return isCopycat(serverLevel, position);
+		}
+		if (level instanceof Level world) {
+			return CLIENT_POSITIONS.getOrDefault(world.dimension().location(), Set.of()).contains(position.asLong());
+		}
+		return false;
+	}
+
 	public static void remove(ServerLevel level, BlockPos position) {
 		CopycatMarkers markers = get(level);
 		if (markers.positions.remove(position.asLong())) {
 			markers.setDirty();
+			syncPosition(level, position, false);
+		}
+	}
+
+	public static void applyClientUpdate(CopycatMarkerPayload payload) {
+		Set<Long> positions = CLIENT_POSITIONS.computeIfAbsent(payload.dimension(), ignored -> new HashSet<>());
+		if (payload.marked()) {
+			positions.add(payload.position());
+		} else {
+			positions.remove(payload.position());
+		}
+	}
+
+	public static void sync(ServerPlayer player) {
+		for (ServerLevel level : player.server.getAllLevels()) {
+			for (long position : get(level).positions) {
+				net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(
+					player,
+					new CopycatMarkerPayload(level.dimension().location(), position, true)
+				);
+			}
+		}
+	}
+
+	private static void syncPosition(ServerLevel level, BlockPos position, boolean marked) {
+		CopycatMarkerPayload payload = new CopycatMarkerPayload(level.dimension().location(), position.asLong(), marked);
+		for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {
+			net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player, payload);
 		}
 	}
 

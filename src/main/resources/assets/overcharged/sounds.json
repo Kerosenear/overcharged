@@ -20,5 +20,10 @@
         "name": "overcharged:great_bow"
       }
     ]
+  },
+  "extraction": {
+    "sounds": [
+      "overcharged:extraction"
+    ]
   }
 }

@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "overcharged:block/ender_seal" },
+    "facing=east": { "model": "overcharged:block/ender_seal", "y": 90 },
+    "facing=south": { "model": "overcharged:block/ender_seal", "y": 180 },
+    "facing=west": { "model": "overcharged:block/ender_seal", "y": 270 }
+  }
+}

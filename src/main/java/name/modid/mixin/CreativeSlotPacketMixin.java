@@ -13,7 +13,7 @@ public class CreativeSlotPacketMixin {
 		require = 1
 	)
 	private int allowExpandedInventoryMenuSlots(int original) {
-		return 50;
+		return 41;
 	}
 
 }

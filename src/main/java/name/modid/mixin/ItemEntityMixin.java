@@ -2,6 +2,7 @@ package name.modid.mixin;
 
 import name.modid.EnchantingTableRitual;
 import name.modid.CopperContent;
+import name.modid.HomePortalLinks;
 import name.modid.InjectionManager;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -20,13 +21,19 @@ public class ItemEntityMixin {
 		if (CopperContent.isCopperItem(stack)
 			|| stack.is(Items.TOTEM_OF_UNDYING)
 			|| stack.is(Items.COAL)
-			|| stack.is(Items.CHARCOAL)) {
+			|| stack.is(Items.CHARCOAL)
+			|| stack.is(Items.GRINDSTONE)) {
 			itemEntity.discard();
 			callbackInfo.cancel();
 			return;
 		}
 
 		if (stack.is(Items.BOOK) && itemEntity.tickCount % 5 == 0 && EnchantingTableRitual.tryActivate(itemEntity)) {
+			callbackInfo.cancel();
+			return;
+		}
+
+		if (itemEntity.tickCount % 5 == 0 && HomePortalLinks.tryActivate(itemEntity)) {
 			callbackInfo.cancel();
 			return;
 		}

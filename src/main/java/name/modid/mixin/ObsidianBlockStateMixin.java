@@ -1,6 +1,7 @@
 package name.modid.mixin;
 
 import net.minecraft.core.BlockPos;
+import name.modid.CopycatMarkers;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Blocks;
@@ -29,6 +30,14 @@ public class ObsidianBlockStateMixin {
 		}
 	}
 
+	@Inject(method = "getLightEmission", at = @At("HEAD"), cancellable = true)
+	private void disableEnderChestAndMagmaLight(CallbackInfoReturnable<Integer> callbackInfo) {
+		BlockState state = (BlockState) (Object) this;
+		if (state.is(Blocks.ENDER_CHEST) || state.is(Blocks.MAGMA_BLOCK)) {
+			callbackInfo.setReturnValue(0);
+		}
+	}
+
 	@Inject(method = "getDestroyProgress", at = @At("HEAD"), cancellable = true)
 	private void makeEnderChestBreakLikeWood(
 		Player player,
@@ -37,6 +46,10 @@ public class ObsidianBlockStateMixin {
 		CallbackInfoReturnable<Float> callbackInfo
 	) {
 		BlockState state = (BlockState) (Object) this;
+		if (CopycatMarkers.isCopycat(level, position)) {
+			callbackInfo.setReturnValue(Blocks.DIRT.defaultBlockState().getDestroyProgress(player, level, position));
+			return;
+		}
 		if (state.is(Blocks.ENDER_CHEST)) {
 			float speed = player.getMainHandItem().getItem() instanceof AxeItem ? player.getDestroySpeed(state) : 1.0F;
 			callbackInfo.setReturnValue(speed / 75.0F);

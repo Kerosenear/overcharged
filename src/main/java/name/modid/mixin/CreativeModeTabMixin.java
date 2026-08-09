@@ -1,6 +1,7 @@
 package name.modid.mixin;
 
 import name.modid.CopperContent;
+import name.modid.PotionRestrictions;
 import java.util.Collection;
 import java.util.Set;
 import net.minecraft.world.item.CreativeModeTab;
@@ -25,7 +26,8 @@ public class CreativeModeTabMixin {
 	}
 
 	private static boolean isDisabledItem(ItemStack stack) {
-		return CopperContent.isCopperItem(stack)
+		return PotionRestrictions.isBlockedPotion(stack)
+			|| CopperContent.isCopperItem(stack)
 			|| stack.is(Items.TOTEM_OF_UNDYING)
 			|| stack.is(Items.COAL)
 			|| stack.is(Items.CHARCOAL)
@@ -35,6 +37,7 @@ public class CreativeModeTabMixin {
 			|| stack.is(Items.SMOKER)
 			|| stack.is(Items.BLAST_FURNACE)
 			|| stack.is(Items.POWERED_RAIL)
-			|| stack.is(Items.FURNACE_MINECART);
+			|| stack.is(Items.FURNACE_MINECART)
+			|| stack.is(Items.GRINDSTONE);
 	}
 }

@@ -1,0 +1,19 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "seal": "overcharged:item/ender_seal",
+    "particle": "overcharged:item/ender_seal"
+  },
+  "elements": [{
+    "from": [0, 0, 0],
+    "to": [16, 1, 16],
+    "faces": {
+      "down": { "texture": "#seal" },
+      "up": { "texture": "#seal", "rotation": 180 },
+      "north": { "texture": "#seal" },
+      "south": { "texture": "#seal" },
+      "west": { "texture": "#seal" },
+      "east": { "texture": "#seal" }
+    }
+  }]
+}

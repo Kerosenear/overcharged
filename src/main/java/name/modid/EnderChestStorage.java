@@ -26,11 +26,17 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.SimpleMenuProvider;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
 public final class EnderChestStorage {
 	private static final String DATA_NAME = "overcharged_ender_chest";
 	private static final String DIMENSION_TAG = "Dimension";
 	private static final String POSITION_TAG = "Position";
 	private static final String ITEMS_TAG = "Items";
+	private static final long STASH_DAMAGE_COOLDOWN_TICKS = 100L;
+	private static final Map<UUID, Long> STASH_COOLDOWNS = new HashMap<>();
 	private static final SavedData.Factory<EnderChestData> FACTORY = new SavedData.Factory<>(
 		EnderChestData::new,
 		EnderChestData::load,
@@ -80,43 +86,71 @@ public final class EnderChestStorage {
 
 		Container container = new EnderChestAccessContainer(data.inventory(), chest);
 		player.openMenu(new SimpleMenuProvider(
-			(menuId, inventory, ignored) -> new ChestMenu(MenuType.GENERIC_9x2, menuId, inventory, container, 2),
+			(menuId, inventory, ignored) -> new ChestMenu(MenuType.GENERIC_9x5, menuId, inventory, container, 5),
 			Component.translatable("container.enderchest")
 		));
 		return true;
 	}
 
-	public static void depositMatchingItems(ServerPlayer player) {
+	public static void depositCarriedItem(ServerPlayer player) {
 		EnderChestData data = getData(player.server);
-		if (!hasChest(player.server)) {
+		if (!hasChest(player.server) || isStashOnCooldown(player)) {
 			return;
 		}
 
 		SimpleContainer chestInventory = data.inventory();
-		boolean changed = false;
-		for (int slot = 0; slot < 36; slot++) {
-			ItemStack playerStack = player.getInventory().getItem(slot);
-			if (playerStack.isEmpty() || !containsMatchingStack(chestInventory, playerStack)) {
-				continue;
-			}
-
-			ItemStack remaining = playerStack.copy();
-			moveIntoMatchingStacks(chestInventory, remaining);
-			if (!remaining.isEmpty()) {
-				moveIntoEmptyStacks(chestInventory, remaining);
-			}
-			if (remaining.getCount() != playerStack.getCount()) {
-				player.getInventory().setItem(slot, remaining);
-				changed = true;
-			}
+		ItemStack carried = player.containerMenu.getCarried();
+		if (carried.isEmpty()) {
+			return;
 		}
 
-		if (changed) {
+		ItemStack remaining = carried.copy();
+		moveIntoMatchingStacks(chestInventory, remaining);
+		if (!remaining.isEmpty()) {
+			moveIntoEmptyStacks(chestInventory, remaining);
+		}
+		if (remaining.getCount() != carried.getCount()) {
+			player.containerMenu.setCarried(remaining);
 			chestInventory.setChanged();
-			player.getInventory().setChanged();
 			player.inventoryMenu.broadcastChanges();
 			player.containerMenu.broadcastChanges();
 		}
+	}
+
+	public static void applyStashDamageCooldown(ServerPlayer player) {
+		STASH_COOLDOWNS.put(player.getUUID(), player.level().getGameTime() + STASH_DAMAGE_COOLDOWN_TICKS);
+		ServerPlayNetworking.send(player, new EnderChestCooldownPayload((int) STASH_DAMAGE_COOLDOWN_TICKS));
+	}
+
+	private static boolean isStashOnCooldown(ServerPlayer player) {
+		long now = player.level().getGameTime();
+		Long readyAt = STASH_COOLDOWNS.get(player.getUUID());
+		if (readyAt == null) {
+			return false;
+		}
+		if (readyAt <= now) {
+			STASH_COOLDOWNS.remove(player.getUUID());
+			return false;
+		}
+		return true;
+	}
+
+	public static boolean storeItem(MinecraftServer server, ItemStack stack) {
+		if (!hasChest(server)) {
+			return false;
+		}
+
+		SimpleContainer chestInventory = getData(server).inventory();
+		ItemStack remaining = stack.copy();
+		moveIntoMatchingStacks(chestInventory, remaining);
+		if (!remaining.isEmpty()) {
+			moveIntoEmptyStacks(chestInventory, remaining);
+		}
+		if (!remaining.isEmpty()) {
+			return false;
+		}
+		chestInventory.setChanged();
+		return true;
 	}
 
 	private static boolean containsMatchingStack(SimpleContainer inventory, ItemStack stack) {
@@ -234,7 +268,7 @@ public final class EnderChestStorage {
 	private static final class EnderChestData extends SavedData {
 		private ResourceKey<Level> dimension;
 		private BlockPos position;
-		private final SimpleContainer inventory = new SimpleContainer(18) {
+		private final SimpleContainer inventory = new SimpleContainer(45) {
 			@Override
 			public void setChanged() {
 				super.setChanged();

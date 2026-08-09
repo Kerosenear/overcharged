@@ -1,5 +1,6 @@
 package name.modid.client.mixin;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import name.modid.PlayerFoodSlots;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
@@ -14,8 +15,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Gui.class)
 public class GuiMixin {
-	private static final ResourceLocation HOTBAR_SPRITE =
-		ResourceLocation.withDefaultNamespace("hud/hotbar");
+	private static final ResourceLocation FOOD_SLOTS_SPRITE =
+		ResourceLocation.fromNamespaceAndPath("overcharged", "hud/food_slots");
+	private static final int FOOD_SLOTS_WIDTH = 62;
 
 	@Inject(method = "renderFood", at = @At("HEAD"), cancellable = true)
 	private void hideHungerBar(
@@ -26,19 +28,21 @@ public class GuiMixin {
 		CallbackInfo callbackInfo
 	) {
 		PlayerFoodSlots foodSlots = (PlayerFoodSlots) player;
-		int startX = right - 62;
-		int slotY = top - 19;
+		int startX = right - 0 - FOOD_SLOTS_WIDTH;
+		int slotY = top + -13;
+		RenderSystem.enableBlend();
 		graphics.blitSprite(
-			HOTBAR_SPRITE,
-			182,
+			FOOD_SLOTS_SPRITE,
+			FOOD_SLOTS_WIDTH,
 			22,
 			0,
 			0,
 			startX,
 			slotY,
-			62,
+			FOOD_SLOTS_WIDTH,
 			22
 		);
+		RenderSystem.disableBlend();
 
 		for (int slot = 0; slot < PlayerFoodSlots.SLOT_COUNT; slot++) {
 			int slotX = startX + 3 + slot * 20;
@@ -64,7 +68,7 @@ public class GuiMixin {
 				Minecraft.getInstance().font,
 				remainingTime,
 				textX,
-				slotY + 14,
+				slotY + 12,
 				0xFFFFFFFF,
 				true
 			);

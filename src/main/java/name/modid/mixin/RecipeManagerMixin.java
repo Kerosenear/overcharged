@@ -16,7 +16,8 @@ public class RecipeManagerMixin {
 	private Iterable<RecipeHolder<?>> removeCopperRecipes(Iterable<RecipeHolder<?>> recipes) {
 		List<RecipeHolder<?>> filtered = new ArrayList<>();
 		for (RecipeHolder<?> recipe : recipes) {
-			if (!CopperContent.usesCopper(recipe.value())) {
+			if (!CopperContent.usesCopper(recipe.value())
+				&& !"minecraft:grindstone".equals(recipe.id().toString())) {
 				filtered.add(recipe);
 			}
 		}

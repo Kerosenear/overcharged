@@ -6,9 +6,15 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Player.class)
 public class PlayerExperienceMixin {
+	@Inject(method = "getXpNeededForNextLevel", at = @At("HEAD"), cancellable = true)
+	private void useFixedExperiencePerLevel(CallbackInfoReturnable<Integer> callbackInfo) {
+		callbackInfo.setReturnValue(80);
+	}
+
 	@Inject(method = "giveExperienceLevels", at = @At("HEAD"), cancellable = true)
 	private void preventLevelLoss(int levels, CallbackInfo callbackInfo) {
 		if (levels < 0) {

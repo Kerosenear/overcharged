@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "I I",
+    " L ",
+    "I I"
+  ],
+  "key": {
+    "I": { "item": "minecraft:iron_ingot" },
+    "L": { "tag": "minecraft:logs" }
+  },
+  "result": { "id": "overcharged:potion_trap", "count": 1 }
+}

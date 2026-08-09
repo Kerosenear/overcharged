@@ -33,6 +33,9 @@ public class VolcanoNetherPortalBlock extends Block implements Portal {
 	@Override
 	protected void entityInside(BlockState state, Level level, BlockPos position, Entity entity) {
 		if (!level.isClientSide) {
+			if (level instanceof ServerLevel serverLevel) {
+				HomePortalLinks.registerVolcanoPortal(serverLevel, position);
+			}
 			entity.setAsInsidePortal(this, position);
 		}
 	}
@@ -46,6 +49,17 @@ public class VolcanoNetherPortalBlock extends Block implements Portal {
 		ServerLevel nether = level.getServer().getLevel(Level.NETHER);
 		if (nether == null) {
 			return null;
+		}
+		BlockPos linkedHome = HomePortalLinks.getHomeDestination(level, position);
+		if (linkedHome != null) {
+			return new DimensionTransition(
+				nether,
+				Vec3.atBottomCenterOf(linkedHome),
+				Vec3.ZERO,
+				entity.getYRot(),
+				entity.getXRot(),
+				DimensionTransition.PLAY_PORTAL_SOUND
+			);
 		}
 		if (entity instanceof ServerPlayer player) {
 			((NetherPortalOriginHolder) player).overcharged$setNetherPortalOrigin(level.dimension(), position);

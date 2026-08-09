@@ -7,6 +7,11 @@
   "item.overcharged.merchant_charter": "Merchant Charter",
   "item.overcharged.somber_charter": "Somber Charter",
   "item.overcharged.personal_pearl": "Personal Pearl",
+	"item.overcharged.pearl_chip": "Pearl Chip",
+	"item.overcharged.shattered_pearl": "Shattered Pearl",
+	"item.overcharged.nightfall": "Nightfall",
+	"item.overcharged.ender_seal": "Ender Seal",
+	"block.overcharged.ender_seal": "Ender Seal",
   "item.overcharged.trapped_gleam": "Trapped Gleam",
   "item.minecraft.redstone": "Redstone Shard",
   "item.overcharged.redstone_dust": "Redstone Dust",
@@ -14,6 +19,7 @@
   "item.overcharged.infused_water_bottle": "Infused Water Bottle",
   "item.overcharged.bottle_of_sludge": "Bottle of Sludge",
   "item.overcharged.pure_gold_ingot": "Pure Gold Ingot",
+  "block.overcharged.pure_gold_block": "Pure Gold Block",
   "itemGroup.overcharged": "Overcharged",
   "item.overcharged.bronze_idol": "Bronze Idol",
   "item.overcharged.silver_necklace": "Silver Necklace",
@@ -82,4 +88,6 @@
   ,"item.overcharged.marking_lapis": "Marking Lapis"
   ,"block.overcharged.basic_brewing_stand": "Basic Brewing Stand"
   ,"container.overcharged.basic_brewing_stand": "Basic Brewing Stand"
+  ,"block.overcharged.potion_trap": "Potion Trap"
+  ,"block.overcharged.extractor": "Extractor"
 }

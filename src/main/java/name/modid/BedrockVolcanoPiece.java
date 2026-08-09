@@ -95,12 +95,12 @@ public class BedrockVolcanoPiece extends TemplateStructurePiece {
 		} finally {
 			EclogiteWorldgen.endStructurePlacement();
 		}
-		decorateBedrock(level, boundingBox);
 		if (hasLapisPortalMarkers()) {
 			replaceLapisPortalMarkers(level, boundingBox);
 		} else {
 			placeNetherPortal(level, boundingBox);
 		}
+		decorateBedrock(level, boundingBox);
 	}
 
 	private void decorateBedrock(WorldGenLevel level, BoundingBox boundingBox) {
@@ -216,6 +216,7 @@ public class BedrockVolcanoPiece extends TemplateStructurePiece {
 				BlockPos portalPosition = templatePosition.offset(localPosition);
 				if (boundingBox.isInside(portalPosition)) {
 					level.setBlock(portalPosition, Overcharged.VOLCANO_NETHER_PORTAL.defaultBlockState(), 2);
+					HomePortalLinks.registerVolcanoPortal(level.getLevel(), portalPosition);
 				}
 			}
 			return;
@@ -224,6 +225,7 @@ public class BedrockVolcanoPiece extends TemplateStructurePiece {
 		BlockPos portalPosition = findFallbackPortalPosition(level);
 		if (portalPosition != null && boundingBox.isInside(portalPosition)) {
 			level.setBlock(portalPosition, Overcharged.VOLCANO_NETHER_PORTAL.defaultBlockState(), 2);
+			HomePortalLinks.registerVolcanoPortal(level.getLevel(), portalPosition);
 		}
 	}
 
@@ -261,6 +263,7 @@ public class BedrockVolcanoPiece extends TemplateStructurePiece {
 			}
 
 			level.setBlock(portalPosition, Overcharged.VOLCANO_NETHER_PORTAL.defaultBlockState(), 2);
+			HomePortalLinks.registerVolcanoPortal(level.getLevel(), portalPosition);
 			for (int offsetY = 1; offsetY <= 3; offsetY++) {
 				BlockPos accessPosition = portalPosition.above(offsetY);
 				if (boundingBox.isInside(accessPosition)) {
@@ -428,6 +431,9 @@ public class BedrockVolcanoPiece extends TemplateStructurePiece {
 			return false;
 		}
 		for (Direction direction : Direction.values()) {
+			if (level.getBlockState(position.relative(direction)).is(Overcharged.VOLCANO_NETHER_PORTAL)) {
+				return false;
+			}
 			if (level.isEmptyBlock(position.relative(direction))) {
 				return true;
 			}

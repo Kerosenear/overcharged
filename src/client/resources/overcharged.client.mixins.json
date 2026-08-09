@@ -6,6 +6,12 @@
 		"AbstractContainerScreenAccessor",
 		"BrewingStandScreenMixin",
 		"CreativeModeInventoryScreenMixin",
+		"CopycatBreakSoundMixin",
+		"CopycatMiningSoundMixin",
+		"DebugScreenOverlayMixin",
+		"EnchantmentScreenMixin",
+		"EnchantmentScreenDragMixin",
+		"EnchantmentScreenScrollMixin",
 		"ExampleClientMixin",
 		"GuiMixin",
 		"IronGolemFlowerLayerMixin",
@@ -15,6 +21,7 @@
 		,"EncroachingDarknessFogMixin"
 		,"RyoamicLightsRangeMixin"
 		,"ScreenWidgetAdder"
+		,"SlotPositionAccessor"
 	],
 	"injectors": {
 		"defaultRequire": 1

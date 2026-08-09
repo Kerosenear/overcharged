@@ -38,6 +38,16 @@ public class InventoryMenuMixin {
 		return 3;
 	}
 
+	@ModifyConstant(method = "<init>", constant = @Constant(intValue = 3), require = 1)
+	private int removeThirdInventoryRow(int original) {
+		return 2;
+	}
+
+	@ModifyConstant(method = "<init>", constant = @Constant(intValue = 142), require = 1)
+	private int moveHotbarIntoRemovedInventoryRow(int original) {
+		return 124;
+	}
+
 	@Inject(method = "getSize", at = @At("HEAD"), cancellable = true)
 	private void includeExpandedCraftingSlots(CallbackInfoReturnable<Integer> callbackInfo) {
 		callbackInfo.setReturnValue(10);
@@ -82,26 +92,26 @@ public class InventoryMenuMixin {
 
 	@ModifyConstant(method = "quickMoveStack", constant = @Constant(intValue = 36))
 	private int shiftHotbarSlotStart(int original) {
-		return 41;
+		return 32;
 	}
 
 	@ModifyConstant(method = "quickMoveStack", constant = @Constant(intValue = 45))
 	private int shiftOffhandSlotIndex(int original) {
-		return 50;
+		return 41;
 	}
 
 	@ModifyConstant(method = "quickMoveStack", constant = @Constant(intValue = 46))
 	private int shiftMenuSlotEnd(int original) {
-		return 51;
+		return 42;
 	}
 
 	@ModifyConstant(method = "isHotbarSlot", constant = @Constant(intValue = 36))
 	private static int shiftHotbarPredicateStart(int original) {
-		return 41;
+		return 32;
 	}
 
 	@ModifyConstant(method = "isHotbarSlot", constant = @Constant(intValue = 45))
 	private static int shiftHotbarPredicateEndAndOffhand(int original) {
-		return 50;
+		return 41;
 	}
 }

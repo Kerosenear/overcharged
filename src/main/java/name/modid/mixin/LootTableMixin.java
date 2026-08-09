@@ -32,8 +32,13 @@ public class LootTableMixin {
 				|| stack.is(Items.IRON_CHESTPLATE)
 				|| stack.is(Items.IRON_LEGGINGS)
 				|| stack.is(Items.IRON_BOOTS)
+				|| stack.is(Items.LEATHER_HELMET)
+				|| stack.is(Items.LEATHER_CHESTPLATE)
+				|| stack.is(Items.LEATHER_LEGGINGS)
+				|| stack.is(Items.LEATHER_BOOTS)
 				|| stack.is(Items.OBSIDIAN)
-				|| stack.is(Items.CRYING_OBSIDIAN)) {
+				|| stack.is(Items.CRYING_OBSIDIAN)
+				|| stack.is(Items.GRINDSTONE)) {
 				container.setItem(slot, ItemStack.EMPTY);
 				continue;
 			}
