@@ -13,6 +13,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -58,6 +59,7 @@ public class ItemTooltipMixin {
 		}
 		addFoodDetails(tooltip, stack, stack.get(DataComponents.FOOD));
 		addPotionTrapDetails(tooltip, stack, context, player, tooltipFlag);
+		removePoisonDuration(tooltip, stack);
 		addLeatherArmorDetails(tooltip, stack);
 		addEnchantmentSlots(tooltip, stack);
 	}
@@ -183,5 +185,30 @@ public class ItemTooltipMixin {
 		if (potionTooltip.size() > 1) {
 			tooltip.addAll(potionTooltip.subList(1, potionTooltip.size()));
 		}
+	}
+
+	private static void removePoisonDuration(List<Component> tooltip, ItemStack stack) {
+		PotionContents contents = stack.get(DataComponents.POTION_CONTENTS);
+		if (contents == null || !hasPoisonEffect(contents)) {
+			return;
+		}
+		String poisonName = I18n.get(MobEffects.POISON.value().getDescriptionId());
+		for (int index = 0; index < tooltip.size(); index++) {
+			Component line = tooltip.get(index);
+			String text = line.getString();
+			int durationStart = text.lastIndexOf(" (");
+			if (text.startsWith(poisonName) && durationStart > 0 && text.endsWith(")")) {
+				tooltip.set(index, Component.literal(text.substring(0, durationStart)).withStyle(line.getStyle()));
+			}
+		}
+	}
+
+	private static boolean hasPoisonEffect(PotionContents contents) {
+		for (var effect : contents.getAllEffects()) {
+			if (effect.is(MobEffects.POISON)) {
+				return true;
+			}
+		}
+		return false;
 	}
 }

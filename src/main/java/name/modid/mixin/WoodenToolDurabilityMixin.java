@@ -28,7 +28,6 @@ public class WoodenToolDurabilityMixin {
 			callbackInfo.setReturnValue(15);
 		} else if (stack.is(Items.WOODEN_PICKAXE)
 			|| stack.is(Items.WOODEN_AXE)
-			|| stack.is(Items.WOODEN_SHOVEL)
 			|| stack.is(Items.WOODEN_HOE)) {
 			callbackInfo.setReturnValue(12);
 		}

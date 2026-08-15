@@ -22,17 +22,17 @@ public abstract class BrewingStandFuelSlotMixin extends Slot {
 		if (container instanceof BrewingStandBlockEntity brewingStand) {
 			callbackInfo.setReturnValue(brewingStand.getBlockState().is(Overcharged.BASIC_BREWING_STAND)
 				? stack.is(Items.REDSTONE)
-				: stack.is(Items.BLAZE_POWDER));
+				: stack.is(Items.BLAZE_POWDER) || stack.is(Overcharged.REDSTONE_DUST));
 			return;
 		}
-		if (stack.is(Items.REDSTONE)) {
+		if (stack.is(Overcharged.REDSTONE_DUST)) {
 			callbackInfo.setReturnValue(true);
 		}
 	}
 
 	@Inject(method = "mayPlaceItem", at = @At("RETURN"), cancellable = true)
 	private static void routeRedstoneToFuelSlot(ItemStack stack, CallbackInfoReturnable<Boolean> callbackInfo) {
-		if (stack.is(Items.REDSTONE)) {
+		if (stack.is(Overcharged.REDSTONE_DUST)) {
 			callbackInfo.setReturnValue(true);
 		}
 	}

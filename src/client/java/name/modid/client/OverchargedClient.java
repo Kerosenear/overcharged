@@ -7,13 +7,16 @@ import name.modid.CopycatMarkerPayload;
 import name.modid.CopycatMarkers;
 import name.modid.EnderChestAvailabilityPayload;
 import name.modid.EnderChestCooldownPayload;
+import name.modid.HealthDebugPayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
@@ -28,6 +31,9 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Items;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.EntityHitResult;
 import org.thinkingstudio.ryoamiclights.api.DynamicLightHandler;
 import org.thinkingstudio.ryoamiclights.api.DynamicLightHandlers;
 
@@ -47,6 +53,21 @@ public class OverchargedClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(EnderChestCooldownPayload.TYPE, (payload, context) ->
 			context.client().execute(() -> EnderChestClientState.startCooldown(payload.ticks()))
 		);
+		ClientPlayNetworking.registerGlobalReceiver(HealthDebugPayload.TYPE, (payload, context) ->
+			context.client().execute(() -> HealthDebugClientState.setEnabled(payload.enabled()))
+		);
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			if (!HealthDebugClientState.isEnabled()
+				|| client.player == null
+				|| !(client.hitResult instanceof EntityHitResult hitResult)
+				|| !(hitResult.getEntity() instanceof LivingEntity target)) {
+				return;
+			}
+			client.player.displayClientMessage(
+				Component.literal(String.format(java.util.Locale.ROOT, "HP: %.1f / %.1f", target.getHealth(), target.getMaxHealth())),
+				true
+			);
+		});
 		ClientPlayNetworking.registerGlobalReceiver(CopycatMarkerPayload.TYPE, (payload, context) ->
 			context.client().execute(() -> CopycatMarkers.applyClientUpdate(payload))
 		);
@@ -57,7 +78,11 @@ public class OverchargedClient implements ClientModInitializer {
 		BlockRenderLayerMap.INSTANCE.putBlock(Overcharged.POTION_TRAP_BLOCK, RenderType.cutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(Overcharged.POWDER_EXTRACTOR, RenderType.translucent());
 		MenuScreens.register(Overcharged.POWDER_EXTRACTOR_MENU, PowderExtractorScreen::new);
+		MenuScreens.register(Overcharged.QUIVER_MENU, QuiverScreen::new);
+		MenuScreens.register(Overcharged.WEAPON_ARROW_SELECTOR_MENU, WeaponArrowSelectorScreen::new);
 		BlockEntityRendererRegistry.register(Overcharged.COPYCAT_DUST_BLOCK_ENTITY, CopycatDustBlockEntityRenderer::new);
+		EntityRendererRegistry.register(Overcharged.ENDER_APPARITION, EnderApparitionRenderer::new);
+		EntityRendererRegistry.register(Overcharged.DRIPSTONE_LURKER, DripstoneLurkerRenderer::new);
 		BlockRenderLayerMap.INSTANCE.putFluids(
 			RenderType.translucent(),
 			Overcharged.INFUSED_WATER,
@@ -95,9 +120,24 @@ public class OverchargedClient implements ClientModInitializer {
 			(stack, tintIndex) -> tintIndex == 1 ? getPotionTrapColor(stack) : 0xFFFFFF,
 			Overcharged.POTION_TRAP
 		);
+		ColorProviderRegistry.ITEM.register(
+			(stack, tintIndex) -> tintIndex == 0 ? 0xFF000000 | getPotionColor(stack) : -1,
+			Overcharged.POTION_VIAL,
+			Overcharged.SWIFTNESS_POTION_VIAL,
+			Overcharged.REFILLABLE_REGENERATION_POTION
+		);
+		ColorProviderRegistry.ITEM.register(
+			(stack, tintIndex) -> tintIndex == 0 ? getPotionColor(stack) : 0xFFFFFF,
+			Overcharged.TIPPED_SIMPLE_ARROW
+		);
 	}
 
 	private static int getPotionTrapColor(net.minecraft.world.item.ItemStack stack) {
+		PotionContents contents = stack.get(DataComponents.POTION_CONTENTS);
+		return contents == null ? 0xFFFFFF : contents.getColor();
+	}
+
+	private static int getPotionColor(net.minecraft.world.item.ItemStack stack) {
 		PotionContents contents = stack.get(DataComponents.POTION_CONTENTS);
 		return contents == null ? 0xFFFFFF : contents.getColor();
 	}
@@ -167,6 +207,10 @@ public class OverchargedClient implements ClientModInitializer {
 					|| player.getItemBySlot(EquipmentSlot.HEAD).is(Items.GOLDEN_HELMET) ? 10 : 0,
 				player -> false
 			)
+		);
+		DynamicLightHandlers.registerDynamicLightHandler(
+			Overcharged.ENDER_APPARITION,
+			DynamicLightHandler.makeHandler(apparition -> 8, apparition -> false)
 		);
 	}
 }

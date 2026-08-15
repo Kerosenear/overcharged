@@ -93,6 +93,7 @@ public class PotionTrapBlockEntity extends BlockEntity {
 		cloud.setRadiusOnUse(-0.5F);
 		cloud.setWaitTime(10);
 		cloud.setPotionContents(potionContents);
+		((PoisonSourceHolder) cloud).overcharged$setPoisonSourceKey("overcharged:potion_trap");
 		level.playSound(null, position, SoundEvents.STONE_PRESSURE_PLATE_CLICK_ON, SoundSource.BLOCKS, 0.8F, 1.0F);
 		level.playSound(null, position, SoundEvents.SPLASH_POTION_BREAK, SoundSource.BLOCKS, 1.0F, 1.0F);
 		level.addFreshEntity(cloud);

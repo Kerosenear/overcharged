@@ -3,6 +3,7 @@ package name.modid.mixin;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
+import name.modid.PotionContainers;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.TippedArrowRecipe;
@@ -56,6 +57,6 @@ public class TippedArrowRecipeMixin {
 	}
 
 	private static boolean isPotion(ItemStack stack) {
-		return stack.is(Items.POTION) || stack.is(Items.SPLASH_POTION) || stack.is(Items.LINGERING_POTION);
+		return PotionContainers.isPotionContainer(stack);
 	}
 }

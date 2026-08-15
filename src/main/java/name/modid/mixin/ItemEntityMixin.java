@@ -2,6 +2,7 @@ package name.modid.mixin;
 
 import name.modid.EnchantingTableRitual;
 import name.modid.CopperContent;
+import name.modid.DisabledTools;
 import name.modid.HomePortalLinks;
 import name.modid.InjectionManager;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -18,7 +19,13 @@ public class ItemEntityMixin {
 	private void discardDisabledItems(CallbackInfo callbackInfo) {
 		ItemEntity itemEntity = (ItemEntity) (Object) this;
 		ItemStack stack = itemEntity.getItem();
-		if (CopperContent.isCopperItem(stack)
+		if (stack.is(Items.RABBIT_HIDE)) {
+			itemEntity.setItem(stack.transmuteCopy(Items.LEATHER, stack.getCount()));
+			stack = itemEntity.getItem();
+		}
+		if (DisabledTools.isShovel(stack)
+			|| DisabledTools.isBundle(stack)
+			|| CopperContent.isCopperItem(stack)
 			|| stack.is(Items.TOTEM_OF_UNDYING)
 			|| stack.is(Items.COAL)
 			|| stack.is(Items.CHARCOAL)

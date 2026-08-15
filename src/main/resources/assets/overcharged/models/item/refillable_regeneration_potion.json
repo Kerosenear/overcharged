@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "overcharged:item/refillable_potion_liquid_overlay",
+    "layer1": "overcharged:item/refillable_potion_source"
+  }
+}

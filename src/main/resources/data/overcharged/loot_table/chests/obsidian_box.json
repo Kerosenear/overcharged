@@ -1,0 +1,58 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": { "type": "minecraft:uniform", "min": 3, "max": 5 },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:redstone",
+          "weight": 10,
+          "functions": [
+            { "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 8, "max": 20 } }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:lapis_lazuli",
+          "weight": 8,
+          "functions": [
+            { "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 5, "max": 14 } }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:gold_ingot",
+          "weight": 8,
+          "functions": [
+            { "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 2, "max": 6 } }
+          ]
+        },
+        { "type": "minecraft:item", "name": "overcharged:iron_helmet_part", "weight": 5 },
+        { "type": "minecraft:item", "name": "overcharged:iron_chestplate_part", "weight": 4 },
+        { "type": "minecraft:item", "name": "overcharged:iron_leggings_part", "weight": 4 },
+        { "type": "minecraft:item", "name": "overcharged:iron_boots_part", "weight": 5 }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:empty", "weight": 7 },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond",
+          "weight": 2,
+          "functions": [
+            { "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 1, "max": 2 } }
+          ]
+        },
+        { "type": "minecraft:item", "name": "overcharged:trapped_gleam", "weight": 1 },
+        { "type": "minecraft:item", "name": "overcharged:merchant_charter", "weight": 1 },
+        { "type": "minecraft:item", "name": "overcharged:gold_chalice", "weight": 1 },
+        { "type": "minecraft:item", "name": "overcharged:bronze_idol", "weight": 1 },
+        { "type": "minecraft:item", "name": "overcharged:silver_necklace", "weight": 1 }
+      ]
+    }
+  ],
+  "random_sequence": "overcharged:chests/obsidian_box"
+}

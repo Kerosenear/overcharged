@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.entity.monster.Spider;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 
@@ -39,6 +40,9 @@ public final class InjectionManager {
 	private static final int GLOWSTONE_DUST = 1 << 9;
 	private static final int REDSTONE_SHARD = 1 << 10;
 	private static final int RAPID_GROWTH_INJECTION = TRAPPED_GLEAM | GLOWSTONE_DUST | REDSTONE_SHARD;
+	private static final int SPIDER_EYE = 1 << 11;
+	private static final int FERMENTED_SPIDER_EYE = 1 << 12;
+	private static final int SPIDER_SURGE_INJECTION = STRING | SPIDER_EYE | FERMENTED_SPIDER_EYE;
 	private static final long CUSTOM_DAY_DURATION = 36000L;
 	private static final Map<ServerLevel, Map<BlockPos, InjectionContents>> INGREDIENTS = new HashMap<>();
 	private static final Map<ServerLevel, PendingInjection> PENDING_INJECTIONS = new HashMap<>();
@@ -137,8 +141,10 @@ public final class InjectionManager {
 		if (currentDay == pendingInjection.day()) {
 			if (pendingInjection.type() == InjectionType.STORM) {
 				overworld.setWeatherParameters(0, 20, true, true);
-			} else {
+			} else if (pendingInjection.type() == InjectionType.ENDERMAN_SURGE) {
 				spawnEndermanSurge(overworld);
+			} else if (pendingInjection.type() == InjectionType.SPIDER_SURGE) {
+				spawnSpiderSurge(overworld);
 			}
 			return;
 		}
@@ -170,6 +176,12 @@ public final class InjectionManager {
 		}
 		if (stack.is(Items.STRING)) {
 			return STRING;
+		}
+		if (stack.is(Items.SPIDER_EYE)) {
+			return SPIDER_EYE;
+		}
+		if (stack.is(Items.FERMENTED_SPIDER_EYE)) {
+			return FERMENTED_SPIDER_EYE;
 		}
 		if (stack.is(Overcharged.NIGHTFALL)) {
 			return NIGHTFALL;
@@ -265,6 +277,53 @@ public final class InjectionManager {
 		}
 	}
 
+	private static void spawnSpiderSurge(ServerLevel level) {
+		if (level.getGameTime() % 80L != 0L) {
+			return;
+		}
+
+		for (ServerPlayer player : level.players()) {
+			if (level.random.nextFloat() > 0.55F
+				|| level.getEntitiesOfClass(Spider.class, player.getBoundingBox().inflate(64.0D)).size() >= 8) {
+				continue;
+			}
+			spawnSpiderNear(level, player);
+		}
+	}
+
+	private static void spawnSpiderNear(ServerLevel level, ServerPlayer player) {
+		for (int attempt = 0; attempt < 12; attempt++) {
+			int xOffset = 24 + level.random.nextInt(25);
+			int zOffset = 24 + level.random.nextInt(25);
+			if (level.random.nextBoolean()) {
+				xOffset = -xOffset;
+			}
+			if (level.random.nextBoolean()) {
+				zOffset = -zOffset;
+			}
+			int x = player.getBlockX() + xOffset;
+			int z = player.getBlockZ() + zOffset;
+			int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+			BlockPos position = new BlockPos(x, y, z);
+			if (!level.isEmptyBlock(position)
+				|| !level.isEmptyBlock(position.above())
+				|| !level.getFluidState(position).isEmpty()
+				|| !level.getFluidState(position.below()).isEmpty()
+				|| !level.getBlockState(position.below()).isFaceSturdy(level, position.below(), Direction.UP)) {
+				continue;
+			}
+
+			Spider spider = EntityType.SPIDER.create(level);
+			if (spider == null) {
+				return;
+			}
+			spider.moveTo(position, level.random.nextFloat() * 360.0F, 0.0F);
+			spider.finalizeSpawn(level, level.getCurrentDifficultyAt(position), MobSpawnType.EVENT, null);
+			level.addFreshEntity(spider);
+			return;
+		}
+	}
+
 	private record InjectionContents(int ingredientMask, int itemCount) {
 	}
 
@@ -277,6 +336,7 @@ public final class InjectionManager {
 	private enum InjectionType {
 		STORM,
 		ENDERMAN_SURGE,
+		SPIDER_SURGE,
 		NIGHTFALL,
 		RAPID_GROWTH;
 
@@ -294,7 +354,10 @@ public final class InjectionManager {
 			if (ingredients == NIGHTFALL_INJECTION) {
 				return NIGHTFALL;
 			}
-			return ingredients == RAPID_GROWTH_INJECTION ? RAPID_GROWTH : null;
+			if (ingredients == RAPID_GROWTH_INJECTION) {
+				return RAPID_GROWTH;
+			}
+			return ingredients == SPIDER_SURGE_INJECTION ? SPIDER_SURGE : null;
 		}
 	}
 }

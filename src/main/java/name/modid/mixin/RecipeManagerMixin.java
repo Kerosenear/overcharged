@@ -1,6 +1,7 @@
 package name.modid.mixin;
 
 import name.modid.CopperContent;
+import name.modid.DisabledTools;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,7 +17,9 @@ public class RecipeManagerMixin {
 	private Iterable<RecipeHolder<?>> removeCopperRecipes(Iterable<RecipeHolder<?>> recipes) {
 		List<RecipeHolder<?>> filtered = new ArrayList<>();
 		for (RecipeHolder<?> recipe : recipes) {
-			if (!CopperContent.usesCopper(recipe.value())
+			if (!DisabledTools.isShovelRecipe(recipe.id())
+				&& !DisabledTools.isBundleRecipe(recipe.id())
+				&& !CopperContent.usesCopper(recipe.value())
 				&& !"minecraft:grindstone".equals(recipe.id().toString())) {
 				filtered.add(recipe);
 			}

@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 610248927,
+    "spacing": 34,
+    "separation": 12
+  },
+  "structures": [
+    {
+      "structure": "overcharged:obsidian_box",
+      "weight": 1
+    }
+  ]
+}

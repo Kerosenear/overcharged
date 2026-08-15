@@ -9,12 +9,18 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Gui.class)
 public class GuiMixin {
+	@Shadow @Final private static ResourceLocation AIR_SPRITE;
+	@Shadow @Final private static ResourceLocation AIR_BURSTING_SPRITE;
+	private static final int AIR_BUBBLES_Y_OFFSET = 12;
 	private static final ResourceLocation FOOD_SLOTS_SPRITE =
 		ResourceLocation.fromNamespaceAndPath("overcharged", "hud/food_slots");
 	private static final int FOOD_SLOTS_WIDTH = 62;
@@ -75,5 +81,19 @@ public class GuiMixin {
 			graphics.pose().popPose();
 		}
 		callbackInfo.cancel();
+	}
+
+	@Redirect(
+		method = "renderPlayerHealth",
+		at = @At(
+			value = "INVOKE",
+			target = "Lnet/minecraft/client/gui/GuiGraphics;blitSprite(Lnet/minecraft/resources/ResourceLocation;IIII)V"
+		)
+	)
+	private void liftAirBubbles(GuiGraphics graphics, ResourceLocation sprite, int x, int y, int width, int height) {
+		if (sprite.equals(AIR_SPRITE) || sprite.equals(AIR_BURSTING_SPRITE)) {
+			y -= AIR_BUBBLES_Y_OFFSET;
+		}
+		graphics.blitSprite(sprite, x, y, width, height);
 	}
 }

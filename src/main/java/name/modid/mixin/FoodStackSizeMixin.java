@@ -13,7 +13,7 @@ public class FoodStackSizeMixin {
 	@Inject(method = "getMaxStackSize", at = @At("HEAD"), cancellable = true)
 	private void setFoodStackSize(CallbackInfoReturnable<Integer> callbackInfo) {
 		ItemStack stack = (ItemStack) (Object) this;
-		if (stack.is(Items.ROTTEN_FLESH)) {
+		if (stack.is(Items.ROTTEN_FLESH) || stack.is(Items.SPIDER_EYE)) {
 			callbackInfo.setReturnValue(64);
 		} else if (stack.has(DataComponents.FOOD)) {
 			callbackInfo.setReturnValue(6);

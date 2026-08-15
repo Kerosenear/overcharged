@@ -5,10 +5,12 @@ import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.fabricmc.fabric.api.biome.v1.ModificationPhase;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
@@ -17,6 +19,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
 import net.fabricmc.fabric.api.registry.FabricBrewingRecipeRegistryBuilder;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
@@ -63,6 +66,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ShieldItem;
@@ -86,7 +90,12 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.entity.monster.Witch;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.level.levelgen.Heightmap;
 import name.modid.mixin.AbstractArrowPierceAccessor;
 import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
@@ -104,6 +113,7 @@ import java.util.UUID;
 public class Overcharged implements ModInitializer {
 	public static final String MOD_ID = "overcharged";
 	private static final int ENCROACHING_DARKNESS_DELAY_TICKS = 100;
+	private static final int ENCROACHING_DARKNESS_NIGHT_BRIGHTNESS = 4;
 	private static final Map<UUID, Integer> DARKNESS_TICKS = new HashMap<>();
 	private static final Set<Item> HANDHELD_DYNAMIC_LIGHT_ITEMS = Set.of(
 		Items.BLAZE_POWDER,
@@ -126,6 +136,21 @@ public class Overcharged implements ModInitializer {
 		BuiltInRegistries.ITEM,
 		ResourceLocation.fromNamespaceAndPath(MOD_ID, "great_bow"),
 		new GreatBowItem(new Item.Properties().durability(384))
+	);
+	public static final Item SIMPLE_ARROW = Registry.register(
+		BuiltInRegistries.ITEM,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "simple_arrow"),
+		new SimpleArrowItem(new Item.Properties())
+	);
+	public static final Item TIPPED_SIMPLE_ARROW = Registry.register(
+		BuiltInRegistries.ITEM,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "tipped_simple_arrow"),
+		new SimpleTippedArrowItem(new Item.Properties())
+	);
+	public static final Item QUIVER = Registry.register(
+		BuiltInRegistries.ITEM,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "quiver"),
+		new QuiverItem(new Item.Properties().stacksTo(1))
 	);
 	public static final Item REFINED_PAPER = registerItem("refined_paper");
 	public static final Item GREAT_BOOK = registerItem("great_book");
@@ -151,6 +176,32 @@ public class Overcharged implements ModInitializer {
 		ResourceLocation.fromNamespaceAndPath(MOD_ID, "personal_pearl"),
 		new PersonalPearlItem(new Item.Properties().stacksTo(1))
 	);
+	public static final EntityType<EnderApparitionEntity> ENDER_APPARITION = Registry.register(
+		BuiltInRegistries.ENTITY_TYPE,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "ender_apparition"),
+		EntityType.Builder.of(EnderApparitionEntity::new, MobCategory.MONSTER)
+			.sized(1.5F, 2.75F)
+			.clientTrackingRange(10)
+			.build("ender_apparition")
+	);
+	public static final Item ENDER_APPARITION_SPAWN_EGG = Registry.register(
+		BuiltInRegistries.ITEM,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "ender_apparition_spawn_egg"),
+		new SpawnEggItem(ENDER_APPARITION, 0x17111F, 0x7A38B8, new Item.Properties())
+	);
+	public static final EntityType<DripstoneLurkerEntity> DRIPSTONE_LURKER = Registry.register(
+		BuiltInRegistries.ENTITY_TYPE,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "dripstone_lurker"),
+		EntityType.Builder.of(DripstoneLurkerEntity::new, MobCategory.MONSTER)
+			.sized(1.3F, 2.25F)
+			.clientTrackingRange(10)
+			.build("dripstone_lurker")
+	);
+	public static final Item DRIPSTONE_LURKER_SPAWN_EGG = Registry.register(
+		BuiltInRegistries.ITEM,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "dripstone_lurker_spawn_egg"),
+		new SpawnEggItem(DRIPSTONE_LURKER, 0x4C2E28, 0xA97A66, new Item.Properties())
+	);
 	public static final Item PEARL_CHIP = registerItem("pearl_chip");
 	public static final Item SHATTERED_PEARL = registerItem("shattered_pearl");
 	public static final Item NIGHTFALL = registerItem("nightfall");
@@ -167,6 +218,26 @@ public class Overcharged implements ModInitializer {
 	public static final Item EYE_OF_THE_STORM = registerItem("eye_of_the_storm");
 	public static final Item INFUSED_WATER_BOTTLE = registerItem("infused_water_bottle");
 	public static final Item BOTTLE_OF_SLUDGE = registerItem("bottle_of_sludge");
+	public static final Item POTION_VIAL = Registry.register(
+		BuiltInRegistries.ITEM,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "potion_vial"),
+		new PotionVialItem(new Item.Properties().stacksTo(16))
+	);
+	public static final Item SWIFTNESS_POTION_VIAL = Registry.register(
+		BuiltInRegistries.ITEM,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "swiftness_potion_vial"),
+		new PotionVialItem(new Item.Properties().stacksTo(16))
+	);
+	public static final Item REFILLABLE_REGENERATION_POTION = Registry.register(
+		BuiltInRegistries.ITEM,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "refillable_regeneration_potion"),
+		new RefillablePotionItem(new Item.Properties().stacksTo(1))
+	);
+	public static final Item EMPTY_REFILLABLE_POTION_BOTTLE = Registry.register(
+		BuiltInRegistries.ITEM,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "empty_refillable_potion_bottle"),
+		new Item(new Item.Properties().stacksTo(1))
+	);
 	public static final Item PURE_GOLD_INGOT = registerItem("pure_gold_ingot");
 	public static final Item BRONZE_IDOL = registerItem("bronze_idol");
 	public static final Item SILVER_NECKLACE = registerItem("silver_necklace");
@@ -227,6 +298,11 @@ public class Overcharged implements ModInitializer {
 		BuiltInRegistries.MOB_EFFECT,
 		ResourceLocation.fromNamespaceAndPath(MOD_ID, "primordian_heat"),
 		new PrimordianHeatEffect()
+	);
+	public static final Holder<MobEffect> DESOLATION_EFFECT = Registry.registerForHolder(
+		BuiltInRegistries.MOB_EFFECT,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "desolation"),
+		new DesolationEffect()
 	);
 	public static final Holder<Potion> POTION_OF_KINDNESS = Registry.registerForHolder(
 		BuiltInRegistries.POTION,
@@ -318,6 +394,21 @@ public class Overcharged implements ModInitializer {
 		BuiltInRegistries.RECIPE_SERIALIZER,
 		ResourceLocation.fromNamespaceAndPath(MOD_ID, "shattered_pearl"),
 		new SimpleCraftingRecipeSerializer<>(ShatteredPearlRecipe::new)
+	);
+	public static final RecipeSerializer<SimpleTippedArrowRecipe> SIMPLE_TIPPED_ARROW_RECIPE_SERIALIZER = Registry.register(
+		BuiltInRegistries.RECIPE_SERIALIZER,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "simple_tipped_arrow"),
+		new SimpleCraftingRecipeSerializer<>(SimpleTippedArrowRecipe::new)
+	);
+	public static final MenuType<QuiverMenu> QUIVER_MENU = Registry.register(
+		BuiltInRegistries.MENU,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "quiver"),
+		new MenuType<>(QuiverMenu::new, FeatureFlags.VANILLA_SET)
+	);
+	public static final MenuType<WeaponArrowSelectorMenu> WEAPON_ARROW_SELECTOR_MENU = Registry.register(
+		BuiltInRegistries.MENU,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "weapon_arrow_selector"),
+		new MenuType<>(WeaponArrowSelectorMenu::new, FeatureFlags.VANILLA_SET)
 	);
 	public static final Block TOUGH_BASALT = registerEclogiteBlock("tough_basalt", new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.DEEPSLATE).requiresCorrectToolForDrops()));
 	public static final Block PURE_GOLD_BLOCK = registerEclogiteBlock("pure_gold_block", new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.GOLD_BLOCK).requiresCorrectToolForDrops()));
@@ -524,10 +615,15 @@ public class Overcharged implements ModInitializer {
 			.title(Component.translatable("itemGroup.overcharged"))
 			.icon(() -> new ItemStack(OVERCHARGED_ENDER_PEARL))
 			.displayItems((parameters, output) -> {
+				var poisonousGrip = parameters.holders()
+					.lookupOrThrow(Registries.ENCHANTMENT)
+					.getOrThrow(PoisonousGripEnchantment.KEY);
 				output.accept(OVERCHARGED_ENDER_PEARL);
 				output.accept(GREAT_BOW);
 				output.accept(REFINED_PAPER);
 				output.accept(GREAT_BOOK);
+				output.accept(PoisonousGripEnchantment.createBook(poisonousGrip, 1));
+				output.accept(PoisonousGripEnchantment.createBook(poisonousGrip, 2));
 				output.accept(PERSONAL_PEARL);
 				output.accept(PEARL_CHIP);
 				output.accept(SHATTERED_PEARL);
@@ -592,6 +688,16 @@ public class Overcharged implements ModInitializer {
 		ResourceLocation.fromNamespaceAndPath(MOD_ID, "bedrock_volcano"),
 		(StructurePieceType.StructureTemplateType) BedrockVolcanoPiece::new
 	);
+	public static final StructureType<ObsidianBoxStructure> OBSIDIAN_BOX_STRUCTURE_TYPE = Registry.register(
+		BuiltInRegistries.STRUCTURE_TYPE,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "obsidian_box"),
+		() -> ObsidianBoxStructure.CODEC
+	);
+	public static final StructurePieceType OBSIDIAN_BOX_PIECE_TYPE = Registry.register(
+		BuiltInRegistries.STRUCTURE_PIECE,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "obsidian_box"),
+		(StructurePieceType.StructureTemplateType) ObsidianBoxPiece::new
+	);
 	private static final ResourceKey<PlacedFeature> SMALL_LAVA_POOL_SURFACE = placedFeatureKey("small_lava_pool_surface");
 	private static final ResourceKey<PlacedFeature> SMALL_LAVA_POOL_DESERT = placedFeatureKey("small_lava_pool_desert");
 	private static final ResourceKey<PlacedFeature> NATURAL_LAVA_SPRING_MID = placedFeatureKey("natural_lava_spring_mid");
@@ -609,6 +715,7 @@ public class Overcharged implements ModInitializer {
 		PayloadTypeRegistry.playS2C().register(CopycatMarkerPayload.TYPE, CopycatMarkerPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(EnderChestAvailabilityPayload.TYPE, EnderChestAvailabilityPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(EnderChestCooldownPayload.TYPE, EnderChestCooldownPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(HealthDebugPayload.TYPE, HealthDebugPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(DepositEnderChestPayload.TYPE, DepositEnderChestPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(EnchantmentSelectionPayload.TYPE, EnchantmentSelectionPayload.CODEC);
 		net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(
@@ -624,6 +731,10 @@ public class Overcharged implements ModInitializer {
 		FoodBalanceConfig.initialize();
 		EnchantingBalanceConfig.initialize();
 		ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
+			if (entity instanceof net.minecraft.world.entity.animal.horse.Horse) {
+				entity.discard();
+				return;
+			}
 			if (entity instanceof net.minecraft.world.entity.LightningBolt lightningBolt) {
 				MegaLightningRod.attractAndTrackLightningBolt(lightningBolt, level);
 			}
@@ -641,6 +752,23 @@ public class Overcharged implements ModInitializer {
 		});
 		HostileMobDepthConfig.initialize();
 		VillagerTradeConfig.initialize();
+		FeatherLoot.initialize();
+		FabricDefaultAttributeRegistry.register(ENDER_APPARITION, EnderApparitionEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(DRIPSTONE_LURKER, DripstoneLurkerEntity.createAttributes());
+		SpawnPlacements.register(
+			ENDER_APPARITION,
+			SpawnPlacementTypes.ON_GROUND,
+			Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+			EnderApparitionEntity::checkEnderApparitionSpawnRules
+		);
+		BiomeModifications.addSpawn(BiomeSelectors.foundInOverworld(), MobCategory.MONSTER, ENDER_APPARITION, 8, 1, 1);
+		SpawnPlacements.register(
+			DRIPSTONE_LURKER,
+			SpawnPlacementTypes.ON_GROUND,
+			Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+			DripstoneLurkerEntity::checkDripstoneLurkerSpawnRules
+		);
+		BiomeModifications.addSpawn(BiomeSelectors.foundInOverworld(), MobCategory.MONSTER, DRIPSTONE_LURKER, 60, 1, 2);
 		BiomeModifications.create(ResourceLocation.fromNamespaceAndPath(MOD_ID, "remove_coal_ore_generation"))
 			.add(ModificationPhase.REMOVALS, BiomeSelectors.all(), context -> {
 				context.getGenerationSettings().removeFeature(GenerationStep.Decoration.UNDERGROUND_ORES, OrePlacements.ORE_COAL_UPPER);
@@ -674,6 +802,12 @@ public class Overcharged implements ModInitializer {
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> entries.addAfter(Items.ENDER_PEARL, OVERCHARGED_ENDER_PEARL));
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FOOD_AND_DRINKS).register(entries ->
 			entries.addAfter(Items.CHORUS_FRUIT, OVERVORLD_CHORUS_FRUIT));
+		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FOOD_AND_DRINKS).register(entries ->
+			entries.addAfter(Items.POTION, net.minecraft.world.item.alchemy.PotionContents.createItemStack(POTION_VIAL, Potions.FIRE_RESISTANCE)));
+		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FOOD_AND_DRINKS).register(entries ->
+			entries.addAfter(Items.POTION, net.minecraft.world.item.alchemy.PotionContents.createItemStack(SWIFTNESS_POTION_VIAL, Potions.SWIFTNESS)));
+		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FOOD_AND_DRINKS).register(entries ->
+			entries.addAfter(Items.POTION, net.minecraft.world.item.alchemy.PotionContents.createItemStack(REFILLABLE_REGENERATION_POTION, Potions.REGENERATION)));
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.INGREDIENTS).register(entries -> {
 			entries.accept(MERCHANT_CHARTER);
 			entries.accept(SOMBER_CHARTER);
@@ -704,9 +838,16 @@ public class Overcharged implements ModInitializer {
 		});
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.COMBAT).register(entries -> {
 			entries.addAfter(Items.BOW, GREAT_BOW);
+			entries.addAfter(Items.ARROW, SIMPLE_ARROW);
+			entries.addAfter(SIMPLE_ARROW, TIPPED_SIMPLE_ARROW);
+			entries.addAfter(TIPPED_SIMPLE_ARROW, QUIVER);
 			entries.accept(HEAVY_SHIELD);
 			entries.accept(BUCKLER);
 		});
+		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.SPAWN_EGGS).register(entries ->
+			entries.addAfter(Items.ENDERMAN_SPAWN_EGG, ENDER_APPARITION_SPAWN_EGG));
+		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.SPAWN_EGGS).register(entries ->
+			entries.addAfter(ENDER_APPARITION_SPAWN_EGG, DRIPSTONE_LURKER_SPAWN_EGG));
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.NATURAL_BLOCKS).register(entries -> entries.addAfter(Items.CORNFLOWER, ROSE_OF_LAPIS_ITEM));
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.BUILDING_BLOCKS).register(entries -> {
 			entries.accept(ECLOGITE_ITEM);
@@ -810,11 +951,30 @@ public class Overcharged implements ModInitializer {
 				&& damageSource.getEntity() instanceof ServerPlayer attacker
 				&& !blocked) {
 				NamedItemEffects.applyOmnicide(attacker, livingEntity, damageTaken);
+				PoisonousGripEnchantment.apply(attacker, livingEntity);
 			}
 		});
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {
 			if (entity instanceof ServerPlayer player) {
 				removeInventoryItemsOnDeath(player);
+			}
+			if (entity instanceof net.minecraft.world.entity.Mob
+				&& damageSource.getEntity() instanceof ServerPlayer player
+				&& NamedItemEffects.isBloodsucker(player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST))) {
+				player.heal(2.0F);
+			}
+		});
+		ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) -> {
+			MobEffectInstance desolation = oldPlayer.getEffect(DESOLATION_EFFECT);
+			if (desolation != null) {
+				newPlayer.addEffect(new MobEffectInstance(
+					DESOLATION_EFFECT,
+					desolation.getDuration(),
+					desolation.getAmplifier(),
+					desolation.isAmbient(),
+					desolation.isVisible(),
+					desolation.showIcon()
+				));
 			}
 		});
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
@@ -823,7 +983,24 @@ public class Overcharged implements ModInitializer {
 			PlayerInventoryRows.enforce(handler.player);
 			EnderChestStorage.sync(handler.player);
 			CopycatMarkers.sync(handler.player);
+			HealthDebug.sync(handler.player);
 		});
+		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
+			net.minecraft.commands.Commands.literal("overcharged")
+				.requires(source -> source.hasPermission(2))
+				.then(net.minecraft.commands.Commands.literal("debug")
+					.then(net.minecraft.commands.Commands.literal("health").executes(context -> {
+						HealthDebug.toggle(context.getSource().getPlayerOrException());
+						return 1;
+					}))
+					.then(net.minecraft.commands.Commands.literal("nightvision").executes(context -> {
+						ServerPlayer player = context.getSource().getPlayerOrException();
+						player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 20 * 60 * 30, 0, false, false, true));
+						player.sendSystemMessage(Component.literal("Night vision applied for 30 minutes"));
+						return 1;
+					}))
+				)
+		));
 		ServerChunkEvents.CHUNK_LOAD.register((level, chunk) -> {
 			CopycatMarkers.migrateLegacyCopycats(level, chunk);
 		});
@@ -861,6 +1038,7 @@ public class Overcharged implements ModInitializer {
 			PersonalPearlTracker.tick(server);
 			ModRecipeUnlocker.tick(server);
 			InjectionManager.tick(server);
+			PoisonManager.tick(server);
 			MegaLightningRod.tick();
 		});
 		FabricBrewingRecipeRegistryBuilder.BUILD.register(builder ->
@@ -881,6 +1059,15 @@ public class Overcharged implements ModInitializer {
 			return InteractionResult.sidedSuccess(level.isClientSide);
 		});
 		UseItemCallback.EVENT.register((player, level, hand) -> {
+			ItemStack weapon = player.getItemInHand(hand);
+			if (player.isShiftKeyDown()
+				&& weapon.getItem() instanceof net.minecraft.world.item.ProjectileWeaponItem
+				&& QuiverManager.hasQuiver(player)) {
+				if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
+					WeaponArrowSelectorMenu.open(serverPlayer, hand);
+				}
+				return InteractionResultHolder.sidedSuccess(weapon, level.isClientSide);
+			}
 			ItemStack heldItem = player.getItemInHand(hand);
 			if (!heldItem.is(Items.GLASS_BOTTLE)) {
 				return InteractionResultHolder.pass(heldItem);
@@ -1079,7 +1266,8 @@ public class Overcharged implements ModInitializer {
 		int inventorySlots = Math.min(PlayerInventoryRows.ACTIVE_ITEM_SLOTS, player.getInventory().getContainerSize());
 		List<Integer> occupiedSlots = new ArrayList<>();
 		for (int slot = 0; slot < inventorySlots; slot++) {
-			if (!player.getInventory().getItem(slot).isEmpty()) {
+			ItemStack stack = player.getInventory().getItem(slot);
+			if (!stack.isEmpty() && !stack.is(Items.COMPASS)) {
 				occupiedSlots.add(slot);
 			}
 		}
@@ -1218,8 +1406,10 @@ public class Overcharged implements ModInitializer {
 			return;
 		}
 		boolean hasNightVision = player.hasEffect(MobEffects.NIGHT_VISION);
-		boolean isInCompleteDarkness = player.level().getMaxLocalRawBrightness(player.blockPosition()) == 0;
-		if (hasNightVision || hasDynamicLightSource(player) || !isInCompleteDarkness) {
+		int localBrightness = player.level().getMaxLocalRawBrightness(player.blockPosition());
+		int requiredDarkness = player.level().isNight() ? ENCROACHING_DARKNESS_NIGHT_BRIGHTNESS : 0;
+		boolean isInEncroachingDarkness = localBrightness <= requiredDarkness;
+		if (hasNightVision || hasDynamicLightSource(player) || !isInEncroachingDarkness) {
 			DARKNESS_TICKS.remove(playerId);
 			player.removeEffect(ENCROACHING_DARKNESS_EFFECT);
 			return;
@@ -1297,18 +1487,27 @@ public class Overcharged implements ModInitializer {
 	private static void removeDisabledItems(ServerPlayer player) {
 		for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
 			ItemStack stack = player.getInventory().getItem(slot);
+			if (stack.is(Items.RABBIT_HIDE)) {
+				player.getInventory().setItem(slot, stack.transmuteCopy(Items.LEATHER, stack.getCount()));
+				continue;
+			}
 			if (isDisabledItem(stack)) {
 				player.getInventory().setItem(slot, ItemStack.EMPTY);
 			}
 		}
 
-		if (isDisabledItem(player.containerMenu.getCarried())) {
+		ItemStack carriedStack = player.containerMenu.getCarried();
+		if (carriedStack.is(Items.RABBIT_HIDE)) {
+			player.containerMenu.setCarried(carriedStack.transmuteCopy(Items.LEATHER, carriedStack.getCount()));
+		} else if (isDisabledItem(carriedStack)) {
 			player.containerMenu.setCarried(ItemStack.EMPTY);
 		}
 	}
 
 	private static boolean isDisabledItem(ItemStack stack) {
-		return PotionRestrictions.isBlockedPotion(stack)
+		return DisabledTools.isShovel(stack)
+			|| DisabledTools.isBundle(stack)
+			|| PotionRestrictions.isBlockedPotion(stack)
 			|| stack.is(Items.TOTEM_OF_UNDYING)
 			|| stack.is(Items.COAL)
 			|| stack.is(Items.CHARCOAL)

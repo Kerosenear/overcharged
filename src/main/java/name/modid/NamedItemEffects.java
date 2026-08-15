@@ -4,6 +4,8 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -33,8 +35,21 @@ public final class NamedItemEffects {
 			&& stack.getHoverName().getString().equalsIgnoreCase("Ender Slayer");
 	}
 
+	public static boolean isGoliath(ItemStack stack) {
+		return stack.is(Items.DIAMOND_CHESTPLATE)
+			&& stack.has(DataComponents.CUSTOM_NAME)
+			&& stack.getHoverName().getString().equalsIgnoreCase("Goliath");
+	}
+
+	public static boolean isBloodsucker(ItemStack stack) {
+		return stack.getItem() instanceof ArmorItem armor
+			&& armor.getEquipmentSlot() == EquipmentSlot.CHEST
+			&& stack.has(DataComponents.CUSTOM_NAME)
+			&& stack.getHoverName().getString().equalsIgnoreCase("Bloodsucker");
+	}
+
 	public static boolean hasNamedEffect(ItemStack stack) {
-		return isOmnicide(stack) || isTrainingSword(stack) || isEnderSlayer(stack);
+		return isOmnicide(stack) || isTrainingSword(stack) || isEnderSlayer(stack) || isGoliath(stack) || isBloodsucker(stack);
 	}
 
 	public static String getNamedEffectDescription(ItemStack stack) {
@@ -43,6 +58,12 @@ public final class NamedItemEffects {
 		}
 		if (isEnderSlayer(stack)) {
 			return "Deals +3 damage to endermen and endermites; -1 to other mobs";
+		}
+		if (isGoliath(stack)) {
+			return "Negates attacks that deal less than one heart of damage";
+		}
+		if (isBloodsucker(stack)) {
+			return "Restore one heart for every mob you kill";
 		}
 		return "Every hit does full damage to an additional nearby enemy";
 	}

@@ -57,7 +57,9 @@ public final class HostileMobDepthConfig {
 	}
 
 	public static void apply(Mob mob) {
-		if (mob.getType().getCategory() != MobCategory.MONSTER) {
+		if (mob.getType().getCategory() != MobCategory.MONSTER
+			|| mob instanceof EnderApparitionEntity
+			|| mob instanceof DripstoneLurkerEntity) {
 			return;
 		}
 		DepthSection section = findSection(mob.blockPosition().getY());

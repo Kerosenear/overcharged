@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:item", "name": "minecraft:raw_iron" },
+        { "type": "minecraft:item", "name": "minecraft:raw_gold" },
+        { "type": "minecraft:item", "name": "minecraft:redstone" },
+        { "type": "minecraft:item", "name": "minecraft:lapis_lazuli" },
+        { "type": "minecraft:item", "name": "minecraft:diamond" },
+        { "type": "minecraft:item", "name": "minecraft:amethyst_shard" }
+      ]
+    }
+  ]
+}

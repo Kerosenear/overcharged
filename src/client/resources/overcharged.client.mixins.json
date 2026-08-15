@@ -9,6 +9,7 @@
 		"CopycatBreakSoundMixin",
 		"CopycatMiningSoundMixin",
 		"DebugScreenOverlayMixin",
+		"DirectionalSprintMixin",
 		"EnchantmentScreenMixin",
 		"EnchantmentScreenDragMixin",
 		"EnchantmentScreenScrollMixin",
@@ -19,6 +20,7 @@
 		"ItemTooltipMixin"
 		,"MinecraftPickBlockMixin"
 		,"EncroachingDarknessFogMixin"
+		,"LightTextureMixin"
 		,"RyoamicLightsRangeMixin"
 		,"ScreenWidgetAdder"
 		,"SlotPositionAccessor"

@@ -20,10 +20,7 @@ public final class PotionRestrictions {
 	public static boolean isBlockedPotion(ItemStack stack) {
 		PotionContents contents = stack.get(DataComponents.POTION_CONTENTS);
 		return contents != null && (
-			contents.is(Potions.SWIFTNESS)
-				|| contents.is(Potions.LONG_SWIFTNESS)
-				|| contents.is(Potions.STRONG_SWIFTNESS)
-				|| contents.is(Potions.LEAPING)
+			contents.is(Potions.LEAPING)
 				|| contents.is(Potions.LONG_LEAPING)
 				|| contents.is(Potions.STRONG_LEAPING)
 		);
@@ -33,6 +30,6 @@ public final class PotionRestrictions {
 		PotionContents contents = potion.get(DataComponents.POTION_CONTENTS);
 		return contents != null
 			&& contents.is(Potions.AWKWARD)
-			&& (ingredient.is(Items.SUGAR) || ingredient.is(Items.RABBIT_FOOT));
+			&& ingredient.is(Items.RABBIT_FOOT);
 	}
 }

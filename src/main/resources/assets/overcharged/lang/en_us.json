@@ -47,6 +47,7 @@
   "effect.overcharged.empty_stomach": "Empty Stomach",
   "effect.overcharged.illumination": "Illumination",
 	"effect.overcharged.encroaching_darkness": "Encroaching Darkness",
+	"message.overcharged.sleep_disabled": "Sleeping is disabled.",
   "effect.overcharged.primordian_heat": "Primordian Heat",
   "item.minecraft.potion.effect.kindness": "Potion of Kindness",
   "item.minecraft.splash_potion.effect.kindness": "Splash Potion of Kindness",
@@ -90,4 +91,18 @@
   ,"container.overcharged.basic_brewing_stand": "Basic Brewing Stand"
   ,"block.overcharged.potion_trap": "Potion Trap"
   ,"block.overcharged.extractor": "Extractor"
+  ,"item.overcharged.simple_arrow": "Simple Arrow"
+  ,"item.overcharged.tipped_simple_arrow": "Simple Tipped Arrow"
+  ,"item.overcharged.tipped_simple_arrow.effect.poison": "Poisoned Simple Arrow"
+  ,"item.overcharged.tipped_simple_arrow.effect.long_poison": "Poisoned Simple Arrow"
+  ,"item.overcharged.tipped_simple_arrow.effect.strong_poison": "Poisoned Simple Arrow"
+  ,"item.overcharged.quiver": "Quiver"
+  ,"enchantment.overcharged.poisonous_grip": "Poisonous Grip"
+  ,"effect.overcharged.desolation": "Desolation"
+  ,"item.overcharged.potion_vial": "Potion Vial"
+  ,"item.overcharged.empty_refillable_potion_bottle": "Potion of Regeneration (Empty)"
+  ,"entity.overcharged.ender_apparition": "Ender Apparition"
+  ,"item.overcharged.ender_apparition_spawn_egg": "Ender Apparition Spawn Egg"
+  ,"entity.overcharged.dripstone_lurker": "Dripstone Lurker"
+  ,"item.overcharged.dripstone_lurker_spawn_egg": "Dripstone Lurker Spawn Egg"
 }

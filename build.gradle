@@ -12,6 +12,9 @@ repositories {
 	// Loom adds the essential maven repositories to download Minecraft and libraries from automatically.
 	// See https://docs.gradle.org/current/userguide/declaring_repositories.html
 	// for more information about repositories.
+	maven {
+		url = "https://api.modrinth.com/maven"
+	}
 }
 
 loom {
@@ -33,6 +36,7 @@ dependencies {
 
 	// Fabric API. This is technically optional, but you probably want it anyway.
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	modImplementation "maven.modrinth:8BmcQJ2H:dnJdtm0u"
 	modCompileOnly files("libs/RyoamicLights-fabric-0.2.11+mc1.21.1.jar")
 	modLocalRuntime files("libs/RyoamicLights-fabric-0.2.11+mc1.21.1.jar")
 	modLocalRuntime files("libs/ObsidianUI-fabric-0.2.9+mc1.21.1.jar")
@@ -41,6 +45,8 @@ dependencies {
 processResources {
 	def version = project.version
 	inputs.property "version", version
+	exclude "assets/overcharged/textures/item/potion_vial_overlay.png"
+	exclude "assets/overcharged/textures/item/refillable_regeneration_potion.png"
 
 	filesMatching("fabric.mod.json") {
 		expand "version": version

@@ -64,7 +64,7 @@ public class PotionTrapRecipe extends CustomRecipe {
 		return NonNullList.of(
 			Ingredient.EMPTY,
 			Ingredient.of(Overcharged.POTION_TRAP),
-			Ingredient.of(Items.POTION, Items.SPLASH_POTION, Items.LINGERING_POTION)
+			Ingredient.of(Items.POTION, Items.SPLASH_POTION, Items.LINGERING_POTION, Overcharged.POTION_VIAL)
 		);
 	}
 
@@ -84,6 +84,6 @@ public class PotionTrapRecipe extends CustomRecipe {
 	}
 
 	private static boolean isPotion(ItemStack stack) {
-		return stack.is(Items.POTION) || stack.is(Items.SPLASH_POTION) || stack.is(Items.LINGERING_POTION);
+		return PotionContainers.isPotionContainer(stack);
 	}
 }
