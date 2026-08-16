@@ -83,6 +83,7 @@ public class OverchargedClient implements ClientModInitializer {
 		BlockEntityRendererRegistry.register(Overcharged.COPYCAT_DUST_BLOCK_ENTITY, CopycatDustBlockEntityRenderer::new);
 		EntityRendererRegistry.register(Overcharged.ENDER_APPARITION, EnderApparitionRenderer::new);
 		EntityRendererRegistry.register(Overcharged.DRIPSTONE_LURKER, DripstoneLurkerRenderer::new);
+		EntityRendererRegistry.register(Overcharged.OVERCHARGED_GOLEM, OverchargedGolemRenderer::new);
 		BlockRenderLayerMap.INSTANCE.putFluids(
 			RenderType.translucent(),
 			Overcharged.INFUSED_WATER,

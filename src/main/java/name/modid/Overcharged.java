@@ -202,6 +202,19 @@ public class Overcharged implements ModInitializer {
 		ResourceLocation.fromNamespaceAndPath(MOD_ID, "dripstone_lurker_spawn_egg"),
 		new SpawnEggItem(DRIPSTONE_LURKER, 0x4C2E28, 0xA97A66, new Item.Properties())
 	);
+	public static final EntityType<OverchargedGolemEntity> OVERCHARGED_GOLEM = Registry.register(
+		BuiltInRegistries.ENTITY_TYPE,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "overcharged_golem"),
+		EntityType.Builder.of(OverchargedGolemEntity::new, MobCategory.MONSTER)
+			.sized(1.9F, 3.0F)
+			.clientTrackingRange(10)
+			.build("overcharged_golem")
+	);
+	public static final Item OVERCHARGED_GOLEM_SPAWN_EGG = Registry.register(
+		BuiltInRegistries.ITEM,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "overcharged_golem_spawn_egg"),
+		new SpawnEggItem(OVERCHARGED_GOLEM, 0x3D342D, 0xFF9C14, new Item.Properties())
+	);
 	public static final Item PEARL_CHIP = registerItem("pearl_chip");
 	public static final Item SHATTERED_PEARL = registerItem("shattered_pearl");
 	public static final Item NIGHTFALL = registerItem("nightfall");
@@ -755,6 +768,7 @@ public class Overcharged implements ModInitializer {
 		FeatherLoot.initialize();
 		FabricDefaultAttributeRegistry.register(ENDER_APPARITION, EnderApparitionEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(DRIPSTONE_LURKER, DripstoneLurkerEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(OVERCHARGED_GOLEM, OverchargedGolemEntity.createAttributes());
 		SpawnPlacements.register(
 			ENDER_APPARITION,
 			SpawnPlacementTypes.ON_GROUND,
@@ -848,6 +862,8 @@ public class Overcharged implements ModInitializer {
 			entries.addAfter(Items.ENDERMAN_SPAWN_EGG, ENDER_APPARITION_SPAWN_EGG));
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.SPAWN_EGGS).register(entries ->
 			entries.addAfter(ENDER_APPARITION_SPAWN_EGG, DRIPSTONE_LURKER_SPAWN_EGG));
+		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.SPAWN_EGGS).register(entries ->
+			entries.addAfter(DRIPSTONE_LURKER_SPAWN_EGG, OVERCHARGED_GOLEM_SPAWN_EGG));
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.NATURAL_BLOCKS).register(entries -> entries.addAfter(Items.CORNFLOWER, ROSE_OF_LAPIS_ITEM));
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.BUILDING_BLOCKS).register(entries -> {
 			entries.accept(ECLOGITE_ITEM);

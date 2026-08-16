@@ -83,7 +83,7 @@ public class EnderApparitionEntity extends Monster implements GeoEntity {
 			10,
 			true,
 			false,
-			target -> target.getType() != getType()
+			target -> target.getType() != getType() && !target.isUnderWater()
 		));
 	}
 
@@ -122,6 +122,9 @@ public class EnderApparitionEntity extends Monster implements GeoEntity {
 		super.aiStep();
 		if (!level().isClientSide && tickCount % 5 == 0) {
 			makeNearbyMobsHostile();
+		}
+		if (!level().isClientSide && getTarget() != null && getTarget().isUnderWater()) {
+			setTarget(null);
 		}
 		if (!level().isClientSide && getTarget() != null) {
 			Vec3 direction = getTarget().position().subtract(position());
@@ -184,6 +187,10 @@ public class EnderApparitionEntity extends Monster implements GeoEntity {
 		serverLevel.addFreshEntity(fireball);
 	}
 
+	private boolean isMovingFastEnoughForWalkAnimation() {
+		return getDeltaMovement().horizontalDistanceSqr() > 0.0025D;
+	}
+
 	@Override
 	protected SoundEvent getAmbientSound() {
 		return SoundEvents.ENDERMAN_AMBIENT;
@@ -201,8 +208,8 @@ public class EnderApparitionEntity extends Monster implements GeoEntity {
 
 	@Override
 	public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-		controllers.add(new AnimationController<>(this, "attack", 4, state ->
-			state.setAndContinue(walkAnimation.isMoving() ? WALK_ANIMATION : IDLE_ANIMATION)
+		controllers.add(new AnimationController<>(this, "attack", 0, state ->
+			state.setAndContinue(isMovingFastEnoughForWalkAnimation() ? WALK_ANIMATION : IDLE_ANIMATION)
 		)
 			.triggerableAnim("melee", MELEE_ANIMATION)
 			.triggerableAnim("fireball", FIREBALL_ANIMATION));

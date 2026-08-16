@@ -1,0 +1,106 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {
+				"identifier": "geometry.overcharged_golem",
+				"texture_width": 128,
+				"texture_height": 128,
+				"visible_bounds_width": 4,
+				"visible_bounds_height": 3.5,
+				"visible_bounds_offset": [0, 1.25, 0]
+			},
+			"bones": [
+				{
+					"name": "overcharged_golem",
+					"pivot": [0, 14, 0]
+				},
+				{
+					"name": "l_leg1",
+					"parent": "overcharged_golem",
+					"pivot": [6, 6, -1],
+					"rotation": [0, -10, 0],
+					"cubes": [
+						{"origin": [6, 0, -6], "size": [6, 6, 5], "uv": [44, 62]}
+					]
+				},
+				{
+					"name": "l_leg2",
+					"parent": "overcharged_golem",
+					"pivot": [6, 6, 6],
+					"rotation": [0, 10, 0],
+					"cubes": [
+						{"origin": [6, 0, 6], "size": [6, 6, 5], "uv": [44, 62]}
+					]
+				},
+				{
+					"name": "r_leg1",
+					"parent": "overcharged_golem",
+					"pivot": [-6, 6, -1],
+					"rotation": [0, 10, 0],
+					"cubes": [
+						{"origin": [-12, 0, -6], "size": [6, 6, 5], "uv": [44, 62]}
+					]
+				},
+				{
+					"name": "r_leg2",
+					"parent": "overcharged_golem",
+					"pivot": [-6, 6, 6],
+					"rotation": [0, -10, 0],
+					"cubes": [
+						{"origin": [-12, 0, 6], "size": [6, 6, 5], "uv": [44, 62]}
+					]
+				},
+				{
+					"name": "torso",
+					"parent": "overcharged_golem",
+					"pivot": [0, 6, 3],
+					"rotation": [-2.5, 0, 0],
+					"cubes": [
+						{"origin": [-10, 6, -1], "size": [6, 31, 7], "uv": [0, 24]},
+						{"origin": [4, 6, -1], "size": [6, 31, 7], "uv": [26, 24]}
+					]
+				},
+				{
+					"name": "r_hand",
+					"parent": "torso",
+					"pivot": [-10, 33, 3],
+					"rotation": [7.5, 0, 7.5],
+					"cubes": [
+						{"origin": [-15, 22, 0], "size": [5, 11, 5], "uv": [52, 35]}
+					]
+				},
+				{
+					"name": "l_hand",
+					"parent": "torso",
+					"pivot": [10, 33, 3],
+					"rotation": [7.5, 0, -7.5],
+					"cubes": [
+						{"origin": [10, 22, 0], "size": [5, 11, 5], "uv": [52, 19]}
+					]
+				},
+				{
+					"name": "torso_2",
+					"parent": "torso",
+					"pivot": [0, 19, 3],
+					"cubes": [
+						{"origin": [-9, 6.1, -0.9], "size": [18, 18.9, 6.8], "uv": [0, 0]},
+						{"origin": [-4, 24.9, -1], "size": [8, 12, 7], "uv": [48, 0]},
+						{
+							"origin": [-3, 25, 3],
+							"size": [6, 9, 0],
+							"uv": {
+								"north": {"uv": [0, 73], "uv_size": [6, 9]},
+								"east": {"uv": [26, 53], "uv_size": [0, 9]},
+								"south": {"uv": [0, 82], "uv_size": [6, 9]},
+								"west": {"uv": [32, 53], "uv_size": [0, 9]},
+								"up": {"uv": [27, 52], "uv_size": [6, 0]},
+								"down": {"uv": [26, 56], "uv_size": [6, 0]}
+							}
+						}
+					]
+				}
+			]
+		}
+	]
+}
