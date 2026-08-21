@@ -2,6 +2,7 @@ package name.modid.client;
 
 import name.modid.Overcharged;
 import name.modid.FoodSpecialEffects;
+import name.modid.FireflyEnchantment;
 import name.modid.BucklerWindSoundPayload;
 import name.modid.CopycatMarkerPayload;
 import name.modid.CopycatMarkers;
@@ -84,6 +85,7 @@ public class OverchargedClient implements ClientModInitializer {
 		EntityRendererRegistry.register(Overcharged.ENDER_APPARITION, EnderApparitionRenderer::new);
 		EntityRendererRegistry.register(Overcharged.DRIPSTONE_LURKER, DripstoneLurkerRenderer::new);
 		EntityRendererRegistry.register(Overcharged.OVERCHARGED_GOLEM, OverchargedGolemRenderer::new);
+		EntityRendererRegistry.register(Overcharged.ETHEREAL_ARCHER, EtherealArcherRenderer::new);
 		BlockRenderLayerMap.INSTANCE.putFluids(
 			RenderType.translucent(),
 			Overcharged.INFUSED_WATER,
@@ -144,13 +146,18 @@ public class OverchargedClient implements ClientModInitializer {
 	}
 
 	private static void registerGreatBowProperties() {
+		registerGreatBowProperties(Overcharged.GREAT_BOW);
+		registerGreatBowProperties(Overcharged.ELDER_GREAT_BOW);
+	}
+
+	private static void registerGreatBowProperties(net.minecraft.world.item.Item bow) {
 		ItemProperties.register(
-			Overcharged.GREAT_BOW,
+			bow,
 			ResourceLocation.withDefaultNamespace("pulling"),
 			(stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0F : 0.0F
 		);
 		ItemProperties.register(
-			Overcharged.GREAT_BOW,
+			bow,
 			ResourceLocation.withDefaultNamespace("pull"),
 			(stack, level, entity, seed) -> entity == null || !entity.isUsingItem() || entity.getUseItem() != stack
 				? 0.0F
@@ -205,7 +212,8 @@ public class OverchargedClient implements ClientModInitializer {
 			EntityType.PLAYER,
 			DynamicLightHandler.makeHandler(
 				player -> FoodSpecialEffects.playerEmitsLight(player)
-					|| player.getItemBySlot(EquipmentSlot.HEAD).is(Items.GOLDEN_HELMET) ? 10 : 0,
+					|| player.getItemBySlot(EquipmentSlot.HEAD).is(Items.GOLDEN_HELMET)
+					|| FireflyEnchantment.isActive(player) ? 10 : 0,
 				player -> false
 			)
 		);

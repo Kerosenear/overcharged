@@ -49,7 +49,7 @@ public class DripstoneLurkerEntity extends Monster implements GeoEntity {
 	private static final RawAnimation DEATH_ANIMATION = RawAnimation.begin().thenPlay("death");
 	private static final int DRIPSTONE_SAMPLES = 48;
 	private static final int MIN_DRIPSTONE_SAMPLES = 1;
-	private static final int MAX_NEARBY_LURKERS = 3;
+	private static final int MAX_NEARBY_LURKERS = 8;
 	private static final double NEARBY_LURKER_RADIUS = 48.0D;
 	private static final int LURKER_DEATH_RESPAWN_DELAY_TICKS = 20 * 60 * 8;
 	private static final int RESPAWN_COOLDOWN_CHUNK_RADIUS = 2;

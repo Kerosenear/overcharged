@@ -1,6 +1,8 @@
 package name.modid.client.mixin;
 
 import name.modid.EnchantingBalanceConfig;
+import name.modid.AdrenalineEnchantment;
+import name.modid.FallenKingEnchantment;
 import name.modid.FoodBalanceConfig;
 import name.modid.LeatherArmorEffects;
 import name.modid.NamedItemEffects;
@@ -13,6 +15,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
@@ -61,7 +64,32 @@ public class ItemTooltipMixin {
 		addPotionTrapDetails(tooltip, stack, context, player, tooltipFlag);
 		removePoisonDuration(tooltip, stack);
 		addLeatherArmorDetails(tooltip, stack);
+		addCurrentAttackDamage(tooltip, stack, player);
 		addEnchantmentSlots(tooltip, stack);
+	}
+
+	/** Adds the current player-side melee output to the normal item damage line. */
+	private static void addCurrentAttackDamage(List<Component> tooltip, ItemStack stack, Player player) {
+		if (player == null || stack != player.getMainHandItem()) {
+			return;
+		}
+		var attackDamage = player.getAttribute(Attributes.ATTACK_DAMAGE);
+		if (attackDamage == null) {
+			return;
+		}
+		double currentDamage = attackDamage.getValue()
+			+ FallenKingEnchantment.damageBonus(player, stack)
+			+ AdrenalineEnchantment.damageBonus(player, stack);
+		String attackDamageName = I18n.get(Attributes.ATTACK_DAMAGE.value().getDescriptionId());
+		for (int index = 0; index < tooltip.size(); index++) {
+			Component line = tooltip.get(index);
+			if (line.getString().endsWith(attackDamageName)) {
+				tooltip.set(index, line.copy().append(Component.literal(String.format(
+					java.util.Locale.ROOT, " (%.1f)", currentDamage
+				)).withStyle(ChatFormatting.GREEN)));
+				return;
+			}
+		}
 	}
 
 	private static void addLeatherArmorDetails(List<Component> tooltip, ItemStack stack) {

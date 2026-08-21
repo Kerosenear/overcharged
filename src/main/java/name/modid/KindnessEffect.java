@@ -48,6 +48,10 @@ public class KindnessEffect extends MobEffect {
 		if (target.level().isClientSide() || target instanceof Player) {
 			return;
 		}
+		if (target instanceof EtherealArcherEntity archer) {
+			archer.acceptKindness();
+			return;
+		}
 
 		if (target instanceof AgeableMob ageableMob && ageableMob.getAge() > 0) {
 			ageableMob.setAge(0);

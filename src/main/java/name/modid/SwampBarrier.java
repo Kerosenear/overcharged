@@ -130,21 +130,23 @@ public final class SwampBarrier {
 	private static void renderNearbyBarrier(ServerPlayer player, ServerLevel level) {
 		int centerX = player.getBlockX();
 		int centerZ = player.getBlockZ();
-		int startY = player.getBlockY() - 2;
 		for (int x = centerX - 5; x <= centerX + 5; x++) {
 			for (int z = centerZ - 5; z <= centerZ + 5; z++) {
 				boolean protectedColumn = isProtectedSwampColumn(level, x, z);
 				if (protectedColumn != isProtectedSwampColumn(level, x + 1, z)) {
-					renderBarrierSegment(player, level, x + 1.0D, z + 0.5D, startY);
+					renderBarrierSegment(player, level, x + 1.0D, z + 0.5D);
 				}
 				if (protectedColumn != isProtectedSwampColumn(level, x, z + 1)) {
-					renderBarrierSegment(player, level, x + 0.5D, z + 1.0D, startY);
+					renderBarrierSegment(player, level, x + 0.5D, z + 1.0D);
 				}
 			}
 		}
 	}
 
-	private static void renderBarrierSegment(ServerPlayer player, ServerLevel level, double x, double z, int startY) {
+	private static void renderBarrierSegment(ServerPlayer player, ServerLevel level, double x, double z) {
+		int surfaceY = level.getHeight(Heightmap.Types.WORLD_SURFACE, (int)Math.floor(x), (int)Math.floor(z)) - 1;
+		int barrierBottomY = surfaceY - BOTTOM_DEPTH;
+		int startY = Math.max(player.getBlockY() - 2, barrierBottomY);
 		for (int offsetY = 0; offsetY < 7; offsetY++) {
 			level.sendParticles(player, ParticleTypes.END_ROD, true, x, startY + offsetY + 0.5D, z, 1, 0.05D, 0.05D, 0.05D, 0.0D);
 		}

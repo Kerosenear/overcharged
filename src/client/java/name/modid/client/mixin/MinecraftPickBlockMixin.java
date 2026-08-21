@@ -9,6 +9,8 @@ import org.spongepowered.asm.mixin.injection.ModifyConstant;
 public class MinecraftPickBlockMixin {
 	@ModifyConstant(method = "pickBlock", constant = @Constant(intValue = 36))
 	private int shiftCreativePickBlockHotbarStart(int original) {
-		return 41;
+		// InventoryMenu's shortened layout puts the nine hotbar slots at 32..40.
+		// Creative pick-block must send those actual menu slot IDs to the server.
+		return 32;
 	}
 }

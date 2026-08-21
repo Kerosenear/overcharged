@@ -1,0 +1,7 @@
+{
+  "type": "overcharged:surface_stone_deposit",
+  "biomes": "#overcharged:has_structure/surface_stone_deposit_stony",
+  "spawn_overrides": {},
+  "step": "surface_structures",
+  "terrain_adaptation": "none"
+}

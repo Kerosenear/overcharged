@@ -4,6 +4,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.PotionBrewing;
 import net.minecraft.world.item.alchemy.Potions;
 
 public final class PotionRestrictions {
@@ -20,7 +21,9 @@ public final class PotionRestrictions {
 	public static boolean isBlockedPotion(ItemStack stack) {
 		PotionContents contents = stack.get(DataComponents.POTION_CONTENTS);
 		return contents != null && (
-			contents.is(Potions.LEAPING)
+			contents.is(Potions.MUNDANE)
+				|| contents.is(Potions.THICK)
+				|| contents.is(Potions.LEAPING)
 				|| contents.is(Potions.LONG_LEAPING)
 				|| contents.is(Potions.STRONG_LEAPING)
 		);
@@ -31,5 +34,9 @@ public final class PotionRestrictions {
 		return contents != null
 			&& contents.is(Potions.AWKWARD)
 			&& ingredient.is(Items.RABBIT_FOOT);
+	}
+
+	public static boolean createsBlockedPotion(PotionBrewing brewing, ItemStack potion, ItemStack ingredient) {
+		return isBlockedPotion(brewing.mix(ingredient, potion));
 	}
 }

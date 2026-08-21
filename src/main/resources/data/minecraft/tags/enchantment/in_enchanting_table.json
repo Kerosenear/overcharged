@@ -1,6 +1,14 @@
 {
   "replace": false,
   "values": [
-    "overcharged:poisonous_grip"
+    "overcharged:poisonous_grip",
+    "overcharged:blessing_of_binding",
+    "overcharged:firefly",
+    "overcharged:water_ranger",
+    "overcharged:curse_of_fragility",
+    "overcharged:anti_mage",
+    "overcharged:fallen_king",
+    "overcharged:berserker",
+    "overcharged:adrenaline"
   ]
 }

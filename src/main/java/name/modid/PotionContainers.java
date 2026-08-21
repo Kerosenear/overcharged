@@ -33,6 +33,12 @@ public final class PotionContainers {
 		if (isPoison(contents) && !stack.is(Items.SPLASH_POTION)) {
 			return copyAs(stack, Items.SPLASH_POTION, stack.getCount() * POISON_SPLASH_YIELD);
 		}
+		if (isWither(contents) && !stack.is(Items.SPLASH_POTION)) {
+			return copyAs(stack, Items.SPLASH_POTION, stack.getCount() * POISON_SPLASH_YIELD);
+		}
+		if (isWind(contents) && !stack.is(Items.SPLASH_POTION)) {
+			return copyAs(stack, Items.SPLASH_POTION, stack.getCount() * POISON_SPLASH_YIELD);
+		}
 		if (isRegeneration(contents) && !stack.is(Overcharged.REFILLABLE_REGENERATION_POTION)) {
 			return copyAs(stack, Overcharged.REFILLABLE_REGENERATION_POTION, stack.getCount());
 		}
@@ -65,6 +71,14 @@ public final class PotionContainers {
 
 	private static boolean isPoison(PotionContents contents) {
 		return contents.is(Potions.POISON) || contents.is(Potions.LONG_POISON) || contents.is(Potions.STRONG_POISON);
+	}
+
+	private static boolean isWither(PotionContents contents) {
+		return contents.potion().map(potion -> potion.is(Overcharged.POTION_OF_WITHER)).orElse(false);
+	}
+
+	private static boolean isWind(PotionContents contents) {
+		return contents.potion().map(potion -> potion.is(Overcharged.POTION_OF_WIND)).orElse(false);
 	}
 
 	private static boolean isRegeneration(PotionContents contents) {

@@ -9,6 +9,9 @@ import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ProjectileWeaponItem;
+import net.minecraft.world.item.TieredItem;
+import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.phys.AABB;
 
 public final class NamedItemEffects {
@@ -48,8 +51,32 @@ public final class NamedItemEffects {
 			&& stack.getHoverName().getString().equalsIgnoreCase("Bloodsucker");
 	}
 
+	public static boolean isDesolator(ItemStack stack) {
+		return (stack.getItem() instanceof TieredItem
+			|| stack.getItem() instanceof ProjectileWeaponItem
+			|| stack.getItem() instanceof TridentItem)
+			&& stack.has(DataComponents.CUSTOM_NAME)
+			&& stack.getHoverName().getString().equalsIgnoreCase("Desolator");
+	}
+
+	/**
+	 * Desolator is evaluated per hand.  Keeping two named weapons equipped is
+	 * deliberately two separate sources of cursed health.
+	 */
+	public static int desolatorCount(LivingEntity entity) {
+		int count = 0;
+		if (isDesolator(entity.getMainHandItem())) {
+			count++;
+		}
+		if (isDesolator(entity.getOffhandItem())) {
+			count++;
+		}
+		return count;
+	}
+
 	public static boolean hasNamedEffect(ItemStack stack) {
-		return isOmnicide(stack) || isTrainingSword(stack) || isEnderSlayer(stack) || isGoliath(stack) || isBloodsucker(stack);
+		return isOmnicide(stack) || isTrainingSword(stack) || isEnderSlayer(stack) || isGoliath(stack)
+			|| isBloodsucker(stack) || isDesolator(stack);
 	}
 
 	public static String getNamedEffectDescription(ItemStack stack) {
@@ -64,6 +91,9 @@ public final class NamedItemEffects {
 		}
 		if (isBloodsucker(stack)) {
 			return "Restore one heart for every mob you kill";
+		}
+		if (isDesolator(stack)) {
+			return "curses 1 heart";
 		}
 		return "Every hit does full damage to an additional nearby enemy";
 	}

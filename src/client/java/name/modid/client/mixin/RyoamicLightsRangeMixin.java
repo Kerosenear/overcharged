@@ -1,6 +1,7 @@
 package name.modid.client.mixin;
 
 import name.modid.FoodSpecialEffects;
+import name.modid.FireflyEnchantment;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
@@ -49,6 +50,7 @@ public class RyoamicLightsRangeMixin {
 			return false;
 		}
 		return FoodSpecialEffects.playerEmitsLight(player)
-			|| player.getItemBySlot(EquipmentSlot.HEAD).is(Items.GOLDEN_HELMET);
+			|| player.getItemBySlot(EquipmentSlot.HEAD).is(Items.GOLDEN_HELMET)
+			|| FireflyEnchantment.isActive(player);
 	}
 }

@@ -1,6 +1,7 @@
 package name.modid;
 
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -62,6 +63,10 @@ public class OverchargedGolemEntity extends Monster implements GeoEntity {
 	private static final int DEATH_FLASH_START_TICKS = 31;
 	private static final int FINAL_DEATH_TICKS = 10;
 	private static final float CREEPER_EXPLOSION_POWER = 3.0F;
+	private static final int PHASE_RESET_DELAY_TICKS = 20 * 10;
+	private static final ResourceLocation STAGE_SPEED_MODIFIER = ResourceLocation.fromNamespaceAndPath(
+		Overcharged.MOD_ID, "overcharged_golem_stage_speed"
+	);
 
 	private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
 	private int fireballReleaseTicks = -1;
@@ -74,6 +79,7 @@ public class OverchargedGolemEntity extends Monster implements GeoEntity {
 	private DamageSource deathSequenceSource;
 	private boolean finalDeathStarted;
 	private boolean deathExplosionTriggered;
+	private int lastDamageTick = -1;
 
 	public OverchargedGolemEntity(EntityType<? extends OverchargedGolemEntity> entityType, Level level) {
 		super(entityType, level);
@@ -82,7 +88,7 @@ public class OverchargedGolemEntity extends Monster implements GeoEntity {
 
 	public static AttributeSupplier.Builder createAttributes() {
 		return Monster.createMonsterAttributes()
-			.add(Attributes.MAX_HEALTH, 30.0D)
+			.add(Attributes.MAX_HEALTH, 55.0D)
 			.add(Attributes.MOVEMENT_SPEED, 0.25D)
 			.add(Attributes.FOLLOW_RANGE, 32.0D)
 			.add(Attributes.KNOCKBACK_RESISTANCE, 0.5D);
@@ -115,6 +121,7 @@ public class OverchargedGolemEntity extends Monster implements GeoEntity {
 		}
 
 		int newDamageStage = Math.min(3, getDamageStage() + 1);
+		lastDamageTick = tickCount;
 		setDamageStage(newDamageStage);
 		if (newDamageStage == 3 && !isDeadOrDying()) {
 			beginOverchargeSequence();
@@ -151,8 +158,13 @@ public class OverchargedGolemEntity extends Monster implements GeoEntity {
 			return;
 		}
 		if (isDeathSequence()) {
+			stopSequenceMovement();
 			advanceDeathSequence();
 			return;
+		}
+		if (getDamageStage() > 0 && !isOvercharging() && lastDamageTick >= 0
+			&& tickCount - lastDamageTick >= PHASE_RESET_DELAY_TICKS) {
+			resetDamagePhase();
 		}
 		if (tickCount % 4 == 0 && level() instanceof ServerLevel serverLevel) {
 			emitAmbientParticles(serverLevel);
@@ -169,6 +181,7 @@ public class OverchargedGolemEntity extends Monster implements GeoEntity {
 			}
 		}
 		if (overchargeTicks >= 0) {
+			stopSequenceMovement();
 			overchargeTicks--;
 			if (overchargeExplosionTicks >= 0 && --overchargeExplosionTicks == 0) {
 				triggerOverchargeExplosion();
@@ -188,9 +201,9 @@ public class OverchargedGolemEntity extends Monster implements GeoEntity {
 		if (isBusy() || tickCount < nextFireballAttackTick) {
 			return false;
 		}
-		nextFireballAttackTick = tickCount + FIREBALL_COOLDOWN_TICKS;
-		fireballReleaseTicks = FIREBALL_RELEASE_TICKS;
-		fireballAnimationTicks = FIREBALL_ANIMATION_TICKS;
+		nextFireballAttackTick = tickCount + scaledTicks(FIREBALL_COOLDOWN_TICKS);
+		fireballReleaseTicks = scaledTicks(FIREBALL_RELEASE_TICKS);
+		fireballAnimationTicks = scaledTicks(FIREBALL_ANIMATION_TICKS);
 		getNavigation().stop();
 		LivingEntity target = getTarget();
 		if (target != null) {
@@ -236,6 +249,43 @@ public class OverchargedGolemEntity extends Monster implements GeoEntity {
 
 	private void setDamageStage(int stage) {
 		entityData.set(DAMAGE_STAGE, Mth.clamp(stage, 0, 3));
+		updateStageSpeed();
+	}
+
+	public double getStageSpeedMultiplier() {
+		return switch (getDamageStage()) {
+			case 1 -> 1.25D;
+			case 2 -> 1.5D;
+			default -> 1.0D;
+		};
+	}
+
+	private int scaledTicks(int baseTicks) {
+		return Math.max(1, (int)Math.ceil(baseTicks / getStageSpeedMultiplier()));
+	}
+
+	private void updateStageSpeed() {
+		if (level().isClientSide) {
+			return;
+		}
+		var movementSpeed = getAttribute(Attributes.MOVEMENT_SPEED);
+		if (movementSpeed == null) {
+			return;
+		}
+		movementSpeed.removeModifier(STAGE_SPEED_MODIFIER);
+		double amount = 0.25D * (getStageSpeedMultiplier() - 1.0D);
+		if (amount > 0.0D) {
+			movementSpeed.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+				STAGE_SPEED_MODIFIER, amount,
+				net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE
+			));
+		}
+	}
+
+	private void resetDamagePhase() {
+		lastDamageTick = -1;
+		setDamageStage(0);
+		setHealth(getMaxHealth());
 	}
 
 	private void beginOverchargeSequence() {
@@ -247,6 +297,12 @@ public class OverchargedGolemEntity extends Monster implements GeoEntity {
 		getNavigation().stop();
 		setHealth(getMaxHealth());
 		triggerAnim("main", "overcharge");
+	}
+
+	private void stopSequenceMovement() {
+		getNavigation().stop();
+		Vec3 velocity = getDeltaMovement();
+		setDeltaMovement(0.0D, velocity.y, 0.0D);
 	}
 
 	private void advanceDeathSequence() {
@@ -380,7 +436,8 @@ public class OverchargedGolemEntity extends Monster implements GeoEntity {
 			state.setAndContinue(walkAnimation.isMoving() && !isBusy() ? WALK_ANIMATION : IDLE_ANIMATION)
 		)
 			.triggerableAnim("fireball", FIREBALL_ANIMATION)
-			.triggerableAnim("overcharge", OVERCHARGE_ANIMATION));
+			.triggerableAnim("overcharge", OVERCHARGE_ANIMATION)
+			.setAnimationSpeedHandler(golem -> golem.getStageSpeedMultiplier()));
 		controllers.add(new AnimationController<>(this, "death", 0, state -> PlayState.STOP)
 			.triggerableAnim("death", DEATH_ANIMATION));
 	}
@@ -427,11 +484,11 @@ public class OverchargedGolemEntity extends Monster implements GeoEntity {
 						golem.getX() + retreatDirection.x * 8.0D,
 						golem.getY(),
 						golem.getZ() + retreatDirection.z * 8.0D,
-						1.0D
+						golem.getStageSpeedMultiplier()
 					);
 				}
 			} else if (distanceSqr > APPROACH_DISTANCE_SQR) {
-				golem.getNavigation().moveTo(target, 1.0D);
+				golem.getNavigation().moveTo(target, golem.getStageSpeedMultiplier());
 			} else {
 				golem.getNavigation().stop();
 			}

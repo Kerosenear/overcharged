@@ -20,7 +20,8 @@ public class PotionBrewingMixin {
 		}
 		if (PotionRestrictions.isBlockedBrewingIngredient(ingredient)
 			|| PotionRestrictions.isBlockedPotion(potion)
-			|| PotionRestrictions.isBlockedBasePotionRecipe(potion, ingredient)) {
+			|| PotionRestrictions.isBlockedBasePotionRecipe(potion, ingredient)
+			|| PotionRestrictions.createsBlockedPotion(brewing, potion, ingredient)) {
 			callbackInfo.setReturnValue(false);
 		}
 	}

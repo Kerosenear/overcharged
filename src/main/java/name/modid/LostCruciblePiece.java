@@ -131,12 +131,11 @@ public class LostCruciblePiece extends TemplateStructurePiece {
 			shuffledOffsets.set(otherIndex, offset);
 		}
 
-		int keptMagma = 2 + magmaRandom.nextInt(2);
+		int keptMagma = 1 + magmaRandom.nextInt(3);
 		for (int index = keptMagma; index < shuffledOffsets.size(); index++) {
 			BlockPos position = templatePosition.offset(shuffledOffsets.get(index));
 			if (boundingBox.isInside(position) && level.getBlockState(position).is(Blocks.MAGMA_BLOCK)) {
-				BlockState floorState = level.getBlockState(position.below());
-				level.setBlock(position, floorState.isSolid() ? floorState : Blocks.POLISHED_DEEPSLATE.defaultBlockState(), 2);
+				level.setBlock(position, Blocks.AIR.defaultBlockState(), 2);
 			}
 		}
 	}

@@ -1,0 +1,11 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 137482905,
+    "spacing": 16,
+    "separation": 5
+  },
+  "structures": [
+    { "structure": "overcharged:surface_stone_deposit", "weight": 1 }
+  ]
+}

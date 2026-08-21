@@ -1,6 +1,7 @@
 {
   "item.overcharged.overcharged_ender_pearl": "Overcharged Ender Pearl",
   "item.overcharged.great_bow": "Great Bow",
+  "item.overcharged.elder_great_bow": "Elder Great Bow",
   "item.overcharged.refined_paper": "Refined Paper",
   "item.overcharged.great_book": "Great Book",
   "item.overcharged.overvorld_chorus_fruit": "Overworld Chorus Fruit",
@@ -98,7 +99,11 @@
   ,"item.overcharged.tipped_simple_arrow.effect.strong_poison": "Poisoned Simple Arrow"
   ,"item.overcharged.quiver": "Quiver"
   ,"enchantment.overcharged.poisonous_grip": "Poisonous Grip"
+  ,"enchantment.overcharged.blessing_of_binding": "Blessing of Binding"
+  ,"enchantment.overcharged.firefly": "Firefly"
+  ,"enchantment.overcharged.water_ranger": "Water Ranger"
   ,"effect.overcharged.desolation": "Desolation"
+  ,"effect.overcharged.on_a_brink": "On a Brink"
   ,"item.overcharged.potion_vial": "Potion Vial"
   ,"item.overcharged.empty_refillable_potion_bottle": "Potion of Regeneration (Empty)"
   ,"entity.overcharged.ender_apparition": "Ender Apparition"
@@ -107,4 +112,14 @@
   ,"item.overcharged.dripstone_lurker_spawn_egg": "Dripstone Lurker Spawn Egg"
   ,"entity.overcharged.overcharged_golem": "Overcharged Golem"
   ,"item.overcharged.overcharged_golem_spawn_egg": "Overcharged Golem Spawn Egg"
+  ,"entity.overcharged.ethereal_archer": "Ethereal Archer"
+  ,"item.overcharged.ethereal_archer_spawn_egg": "Ethereal Archer Spawn Egg"
+  ,"enchantment.overcharged.curse_of_fragility": "Curse of Fragility"
+  ,"item.minecraft.potion.effect.wither": "Potion of Wither"
+  ,"item.minecraft.splash_potion.effect.wither": "Splash Potion of Wither"
+  ,"item.minecraft.splash_potion.effect.wind": "Splash Potion of Wind"
+  ,"enchantment.overcharged.anti_mage": "Anti Mage"
+  ,"enchantment.overcharged.fallen_king": "Fallen King"
+  ,"enchantment.overcharged.berserker": "Berserker"
+  ,"enchantment.overcharged.adrenaline": "Adrenaline"
 }

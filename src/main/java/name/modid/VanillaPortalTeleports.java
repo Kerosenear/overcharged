@@ -26,6 +26,7 @@ public final class VanillaPortalTeleports {
 	private static final int MAX_ACTIVE_PORTALS = 2;
 	private static final int MAX_PORTAL_BLOCKS = 512;
 	private static final ThreadLocal<Boolean> MUTATING = ThreadLocal.withInitial(() -> false);
+	private static final ThreadLocal<Boolean> TNT_EXPLOSION = ThreadLocal.withInitial(() -> false);
 	private static final SavedData.Factory<PortalData> FACTORY = new SavedData.Factory<>(
 		PortalData::new,
 		PortalData::load,
@@ -35,16 +36,29 @@ public final class VanillaPortalTeleports {
 	private VanillaPortalTeleports() {
 	}
 
+	public static void beginTntExplosion() {
+		TNT_EXPLOSION.set(true);
+	}
+
+	public static void endTntExplosion() {
+		TNT_EXPLOSION.remove();
+	}
+
 	public static void onBlockChanged(ServerLevel level, BlockPos position, BlockState oldState, BlockState newState) {
 		if (MUTATING.get() || (!oldState.is(Blocks.NETHER_PORTAL) && !newState.is(Blocks.NETHER_PORTAL))) {
 			return;
 		}
 
 		PortalData data = get(level);
-		data.prune(level);
 		if (oldState.is(Blocks.NETHER_PORTAL) && !newState.is(Blocks.NETHER_PORTAL)) {
+			if (TNT_EXPLOSION.get() && data.belongsToActivePortal(level, position)) {
+				data.deactivatePair(level);
+			} else {
+				data.prune(level);
+			}
 			return;
 		}
+		data.prune(level);
 		if (!newState.is(Blocks.NETHER_PORTAL)) {
 			return;
 		}
@@ -196,6 +210,41 @@ public final class VanillaPortalTeleports {
 		private void prune(ServerLevel level) {
 			if (portalAnchors.removeIf(anchor -> !level.getBlockState(BlockPos.of(anchor)).is(Blocks.NETHER_PORTAL))) {
 				setDirty();
+			}
+		}
+
+		private boolean belongsToActivePortal(ServerLevel level, BlockPos removedPosition) {
+			for (long packedAnchor : portalAnchors) {
+				BlockPos anchor = BlockPos.of(packedAnchor);
+				if (anchor.equals(removedPosition)) {
+					return true;
+				}
+				for (Direction direction : Direction.values()) {
+					BlockPos neighbor = removedPosition.relative(direction);
+					if (level.getBlockState(neighbor).is(Blocks.NETHER_PORTAL)
+						&& findPortalComponent(level, neighbor).contains(packedAnchor)) {
+						return true;
+					}
+				}
+			}
+			return false;
+		}
+
+		private void deactivatePair(ServerLevel level) {
+			MUTATING.set(true);
+			try {
+				for (long packedAnchor : new HashSet<>(portalAnchors)) {
+					for (long packedPosition : findPortalComponent(level, BlockPos.of(packedAnchor))) {
+						BlockPos position = BlockPos.of(packedPosition);
+						if (level.getBlockState(position).is(Blocks.NETHER_PORTAL)) {
+							level.removeBlock(position, false);
+						}
+					}
+				}
+				portalAnchors.clear();
+				setDirty();
+			} finally {
+				MUTATING.set(false);
 			}
 		}
 

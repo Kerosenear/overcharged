@@ -32,7 +32,8 @@ public class LootTableMixin {
 		Entity entity = context.getParamOrNull(LootContextParams.THIS_ENTITY);
 		boolean doubleDrops = entity instanceof BredMob bredMob && bredMob.overcharged$isBred();
 		return stack -> {
-			if (DisabledTools.isShovel(stack) || DisabledTools.isBundle(stack)) {
+			if (DisabledTools.isShovel(stack) || DisabledTools.isBundle(stack) || DisabledTools.isFishingRod(stack)
+				|| DisabledTools.isFishingEnchantmentBook(stack)) {
 				return;
 			}
 			if (stack.is(Items.RABBIT_HIDE)) {
@@ -68,7 +69,8 @@ public class LootTableMixin {
 		boolean isOverworld = lootParams.getLevel().dimension().equals(Level.OVERWORLD);
 		for (int slot = 0; slot < container.getContainerSize(); slot++) {
 			ItemStack stack = container.getItem(slot);
-			if (DisabledTools.isShovel(stack) || DisabledTools.isBundle(stack)) {
+			if (DisabledTools.isShovel(stack) || DisabledTools.isBundle(stack) || DisabledTools.isFishingRod(stack)
+				|| DisabledTools.isFishingEnchantmentBook(stack)) {
 				container.setItem(slot, ItemStack.EMPTY);
 				continue;
 			}

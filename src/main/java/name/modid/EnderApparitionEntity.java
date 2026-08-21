@@ -1,6 +1,7 @@
 package name.modid;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -122,6 +123,9 @@ public class EnderApparitionEntity extends Monster implements GeoEntity {
 		super.aiStep();
 		if (!level().isClientSide && tickCount % 5 == 0) {
 			makeNearbyMobsHostile();
+		}
+		if (!level().isClientSide && tickCount % 3 == 0 && level() instanceof ServerLevel serverLevel) {
+			serverLevel.sendParticles(ParticleTypes.PORTAL, getX(), getY() + 1.4D, getZ(), 2, 0.7D, 1.2D, 0.7D, 0.08D);
 		}
 		if (!level().isClientSide && getTarget() != null && getTarget().isUnderWater()) {
 			setTarget(null);

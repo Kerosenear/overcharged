@@ -1,11 +1,12 @@
 package name.modid.mixin;
 
 import name.modid.PlayerArrowHolder;
+import name.modid.WaterRangerEnchantment;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.AbstractArrow;
-import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -62,25 +63,25 @@ public class PlayerArrowMixin implements PlayerArrowHolder {
 		}
 	}
 
-	@Inject(method = "onHitEntity", at = @At("TAIL"))
-	private void stunGreatBowTargets(EntityHitResult hitResult, CallbackInfo callbackInfo) {
-		if (overcharged$greatBowArrow && hitResult.getEntity() instanceof LivingEntity target) {
-			target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-				net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN,
-				80,
-				9,
-				false,
-				false,
-				true
-			));
-			target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-				net.minecraft.world.effect.MobEffects.WEAKNESS,
-				80,
-				9,
-				false,
-				false,
-				true
-			));
+	@Inject(method = "doKnockback", at = @At("TAIL"))
+	private void launchGreatBowTargets(LivingEntity target, DamageSource damageSource, CallbackInfo callbackInfo) {
+		if (!overcharged$greatBowArrow) {
+			return;
+		}
+		AbstractArrow arrow = (AbstractArrow) (Object) this;
+		double resistance = Math.max(0.0D, 1.0D - target.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE));
+		Vec3 direction = arrow.getDeltaMovement().multiply(1.0D, 0.0D, 1.0D).normalize().scale(1.8D * resistance);
+		if (direction.lengthSqr() > 0.0D) {
+			target.push(direction.x, 0.3D, direction.z);
 		}
 	}
+
+	@Inject(method = "tick", at = @At("TAIL"))
+	private void accelerateWaterRangerArrow(CallbackInfo callbackInfo) {
+		AbstractArrow arrow = (AbstractArrow) (Object) this;
+		if (arrow.isInWater() && WaterRangerEnchantment.isApplied(arrow.level(), arrow.getWeaponItem())) {
+			arrow.setDeltaMovement(arrow.getDeltaMovement().scale(1.8D));
+		}
+	}
+
 }

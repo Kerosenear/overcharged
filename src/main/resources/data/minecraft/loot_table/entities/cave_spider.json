@@ -27,6 +27,15 @@
       "entries": [
         { "type": "minecraft:item", "name": "minecraft:spider_eye" }
       ]
+    },
+    {
+      "rolls": 1.0,
+      "conditions": [
+        { "condition": "minecraft:random_chance", "chance": 0.25 }
+      ],
+      "entries": [
+        { "type": "minecraft:item", "name": "minecraft:cobweb" }
+      ]
     }
   ],
   "random_sequence": "minecraft:entities/cave_spider"
