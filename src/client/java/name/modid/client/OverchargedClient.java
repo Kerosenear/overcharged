@@ -30,6 +30,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Items;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.network.chat.Component;
@@ -95,6 +100,8 @@ public class OverchargedClient implements ClientModInitializer {
 		);
 		registerInfusedWaterRendering();
 		registerSludgeRendering();
+		registerLavaSurfaceTint();
+		registerNetherBrickTint();
 		ParticleFactoryRegistry.getInstance().register(Overcharged.INFUSED_WATER_SPARKLE, InfusedWaterSparkleParticle.Provider::new);
 		ParticleFactoryRegistry.getInstance().register(Overcharged.INFUSED_BEDROCK_DRIP_HANG, sprites -> new InfusedBedrockDripParticle.Provider(sprites, InfusedBedrockDripParticle.Stage.HANG));
 		ParticleFactoryRegistry.getInstance().register(Overcharged.INFUSED_BEDROCK_DRIP_FALL, sprites -> new InfusedBedrockDripParticle.Provider(sprites, InfusedBedrockDripParticle.Stage.FALL));
@@ -171,6 +178,96 @@ public class OverchargedClient implements ClientModInitializer {
 
 	private static void registerSludgeRendering() {
 		registerWaterFluidRendering(Overcharged.SLUDGE, Overcharged.FLOWING_SLUDGE, 0xFF6D706D);
+	}
+
+	/**
+	 * Gives lava a coherent, world-space tint.  The noise is intentionally sampled
+	 * at a much larger scale than a block so whole lava lakes receive broad warm and
+	 * dark patches rather than a repeating per-block pattern.
+	 */
+	private static void registerLavaSurfaceTint() {
+		FluidRenderHandler lavaHandler = FluidRenderHandlerRegistry.INSTANCE.get(Fluids.LAVA);
+		FluidRenderHandlerRegistry.INSTANCE.register(
+			Fluids.LAVA,
+			Fluids.FLOWING_LAVA,
+			new FluidRenderHandler() {
+				@Override
+				public net.minecraft.client.renderer.texture.TextureAtlasSprite[] getFluidSprites(
+					BlockAndTintGetter view,
+					BlockPos position,
+					FluidState state
+				) {
+					return lavaHandler.getFluidSprites(view, position, state);
+				}
+
+				@Override
+				public int getFluidColor(BlockAndTintGetter view, BlockPos position, FluidState state) {
+					return getLavaSurfaceTint(position);
+				}
+			}
+		);
+	}
+
+	private static int getLavaSurfaceTint(BlockPos position) {
+		double broadPatch = interpolatedNoise(position.getX(), position.getZ(), 72);
+		double finePatch = interpolatedNoise(position.getX() + 317, position.getZ() - 911, 26);
+		double heat = Math.clamp(broadPatch * 0.76 + finePatch * 0.24, 0.0, 1.0);
+
+		int red = (int) Math.round(180.0 + heat * 75.0);
+		int green = (int) Math.round(92.0 + heat * 156.0);
+		int blue = (int) Math.round(58.0 + heat * 145.0);
+		return 0xFF000000 | red << 16 | green << 8 | blue;
+	}
+
+	/**
+	 * Applies the same large world-space patch idea as lava to Nether-brick faces,
+	 * but with a deliberately restrained warm-red shift.
+	 */
+	private static void registerNetherBrickTint() {
+		ColorProviderRegistry.BLOCK.register(
+			(state, world, position, tintIndex) -> tintIndex == 0 && position != null
+				? getNetherBrickTint(position)
+				: 0xFFFFFFFF,
+			Blocks.NETHER_BRICKS,
+			Blocks.CHISELED_NETHER_BRICKS,
+			Blocks.CRACKED_NETHER_BRICKS
+		);
+	}
+
+	private static int getNetherBrickTint(BlockPos position) {
+		double broadPatch = interpolatedNoise(position.getX() - 701, position.getZ() + 419, 96);
+		double finePatch = interpolatedNoise(position.getX() + 163, position.getZ() - 277, 31);
+		double warmth = Math.clamp(broadPatch * 0.74 + finePatch * 0.26, 0.0, 1.0);
+
+		int red = 255;
+		int green = (int) Math.round(214.0 + warmth * 26.0);
+		int blue = (int) Math.round(198.0 + warmth * 30.0);
+		return 0xFF000000 | red << 16 | green << 8 | blue;
+	}
+
+	private static double interpolatedNoise(int blockX, int blockZ, int cellSize) {
+		int cellX = Math.floorDiv(blockX, cellSize);
+		int cellZ = Math.floorDiv(blockZ, cellSize);
+		double localX = Math.floorMod(blockX, cellSize) / (double) cellSize;
+		double localZ = Math.floorMod(blockZ, cellSize) / (double) cellSize;
+		double smoothX = localX * localX * (3.0 - 2.0 * localX);
+		double smoothZ = localZ * localZ * (3.0 - 2.0 * localZ);
+
+		double north = lerp(valueNoise(cellX, cellZ), valueNoise(cellX + 1, cellZ), smoothX);
+		double south = lerp(valueNoise(cellX, cellZ + 1), valueNoise(cellX + 1, cellZ + 1), smoothX);
+		return lerp(north, south, smoothZ);
+	}
+
+	private static double valueNoise(int x, int z) {
+		long hash = x * 341873128712L + z * 132897987541L;
+		hash = (hash ^ (hash >>> 33)) * 0xff51afd7ed558ccdL;
+		hash = (hash ^ (hash >>> 33)) * 0xc4ceb9fe1a85ec53L;
+		hash ^= hash >>> 33;
+		return (hash >>> 11) * 0x1.0p-53;
+	}
+
+	private static double lerp(double start, double end, double amount) {
+		return start + (end - start) * amount;
 	}
 
 	private static void registerWaterFluidRendering(

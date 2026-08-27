@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:max",
+  "argument1": {
+    "type": "minecraft:max",
+    "argument1": "overcharged:nether/thin_shell",
+    "argument2": "overcharged:nether/natural_islands"
+  },
+  "argument2": "overcharged:nether/ceiling_spires"
+}

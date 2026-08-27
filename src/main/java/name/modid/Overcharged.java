@@ -738,6 +738,11 @@ public class Overcharged implements ModInitializer {
 		ResourceLocation.fromNamespaceAndPath(MOD_ID, "small_lava_pool"),
 		new SmallLavaPoolFeature()
 	);
+	public static final Feature<NoneFeatureConfiguration> CEILING_LANCE_CLUSTER = Registry.register(
+		BuiltInRegistries.FEATURE,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "ceiling_lance_cluster"),
+		new CeilingLanceFeature()
+	);
 	public static final StructureType<LostCrucibleStructure> LOST_CRUCIBLE_STRUCTURE_TYPE = Registry.register(
 		BuiltInRegistries.STRUCTURE_TYPE,
 		ResourceLocation.fromNamespaceAndPath(MOD_ID, "lost_crucible"),
@@ -768,6 +773,16 @@ public class Overcharged implements ModInitializer {
 		ResourceLocation.fromNamespaceAndPath(MOD_ID, "obsidian_box"),
 		(StructurePieceType.StructureTemplateType) ObsidianBoxPiece::new
 	);
+	public static final StructureType<NetherMegaStructure> NETHER_MEGA_STRUCTURE_TYPE = Registry.register(
+		BuiltInRegistries.STRUCTURE_TYPE,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "nether_megastructure"),
+		() -> NetherMegaStructure.CODEC
+	);
+	public static final StructurePieceType NETHER_MEGA_PIECE_TYPE = Registry.register(
+		BuiltInRegistries.STRUCTURE_PIECE,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "nether_megastructure"),
+		(StructurePieceType.StructureTemplateType) NetherMegaPiece::new
+	);
 	public static final StructureType<SurfaceStoneDepositStructure> SURFACE_STONE_DEPOSIT_STRUCTURE_TYPE = Registry.register(
 		BuiltInRegistries.STRUCTURE_TYPE,
 		ResourceLocation.fromNamespaceAndPath(MOD_ID, "surface_stone_deposit"),
@@ -783,6 +798,8 @@ public class Overcharged implements ModInitializer {
 	private static final ResourceKey<PlacedFeature> NATURAL_LAVA_SPRING_MID = placedFeatureKey("natural_lava_spring_mid");
 	private static final ResourceKey<PlacedFeature> SPARSE_REDSTONE_ORE = placedFeatureKey("sparse_redstone_ore");
 	private static final ResourceKey<PlacedFeature> SPARSE_REDSTONE_ORE_LOWER = placedFeatureKey("sparse_redstone_ore_lower");
+	private static final ResourceKey<PlacedFeature> NETHER_LAB_GLOWSTONE = placedFeatureKey("nether_lab_glowstone");
+	private static final ResourceKey<PlacedFeature> CEILING_LANCE_CLUSTER_PLACED = placedFeatureKey("ceiling_lance_cluster");
 
 	// This logger is used to write text to the console and the log file.
 	// It is considered best practice to use your mod id as the logger's name.
@@ -858,6 +875,16 @@ public class Overcharged implements ModInitializer {
 			DripstoneLurkerEntity::checkDripstoneLurkerSpawnRules
 		);
 		BiomeModifications.addSpawn(BiomeSelectors.foundInOverworld(), MobCategory.MONSTER, DRIPSTONE_LURKER, 180, 1, 3);
+		BiomeModifications.addFeature(
+			BiomeSelectors.foundInTheNether(),
+			GenerationStep.Decoration.UNDERGROUND_ORES,
+			NETHER_LAB_GLOWSTONE
+		);
+		BiomeModifications.addFeature(
+			BiomeSelectors.foundInTheNether(),
+			GenerationStep.Decoration.UNDERGROUND_DECORATION,
+			CEILING_LANCE_CLUSTER_PLACED
+		);
 		BiomeModifications.create(ResourceLocation.fromNamespaceAndPath(MOD_ID, "remove_coal_ore_generation"))
 			.add(ModificationPhase.REMOVALS, BiomeSelectors.all(), context -> {
 				context.getGenerationSettings().removeFeature(GenerationStep.Decoration.UNDERGROUND_ORES, OrePlacements.ORE_COAL_UPPER);

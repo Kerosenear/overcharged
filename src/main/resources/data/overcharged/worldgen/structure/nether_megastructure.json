@@ -1,0 +1,7 @@
+{
+  "type": "overcharged:nether_megastructure",
+  "biomes": "#minecraft:is_nether",
+  "spawn_overrides": {},
+  "step": "surface_structures",
+  "terrain_adaptation": "none"
+}

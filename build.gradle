@@ -65,7 +65,7 @@ def localMinecraftRuntime = file("tools").listFiles()?.find {
 
 if (localMinecraftRuntime != null) {
 	tasks.withType(JavaExec).configureEach {
-		if (name in ["runClient", "runServer"]) {
+		if (name in ["runClient", "runServer", "worldGenerationChecks"]) {
 			executable = new File(localMinecraftRuntime, "bin/java.exe").absolutePath
 		}
 	}
@@ -79,6 +79,27 @@ java {
 
 	sourceCompatibility = JavaVersion.VERSION_21
 	targetCompatibility = JavaVersion.VERSION_21
+}
+
+// Runs against Minecraft's real NBT loader and rotation code, without launching
+// a client or changing a saved world. No additional test-library dependency.
+sourceSets {
+	worldgenCheck {
+		compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+		runtimeClasspath += sourceSets.main.runtimeClasspath
+	}
+}
+
+tasks.register('worldGenerationChecks', JavaExec) {
+	dependsOn worldgenCheckClasses
+	classpath = sourceSets.worldgenCheck.runtimeClasspath
+	mainClass = 'name.modid.WorldGenerationChecks'
+	workingDir = layout.buildDirectory.dir('world-generation-checks').get().asFile
+	doFirst { workingDir.mkdirs() }
+}
+
+tasks.named('check') {
+	dependsOn worldGenerationChecks
 }
 
 jar {
