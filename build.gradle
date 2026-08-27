@@ -57,6 +57,20 @@ tasks.withType(JavaCompile).configureEach {
 	it.options.release = 21
 }
 
+// Minecraft 1.21.1 is supported on Java 21. The local runtime keeps the
+// development client and server independent from a newer system-wide JDK.
+def localMinecraftRuntime = file("tools").listFiles()?.find {
+	it.isDirectory() && new File(it, "bin/java.exe").isFile()
+}
+
+if (localMinecraftRuntime != null) {
+	tasks.withType(JavaExec).configureEach {
+		if (name in ["runClient", "runServer"]) {
+			executable = new File(localMinecraftRuntime, "bin/java.exe").absolutePath
+		}
+	}
+}
+
 java {
 	// Loom will automatically attach sourcesJar to a RemapSourcesJar task and to the "build" task
 	// if it is present.

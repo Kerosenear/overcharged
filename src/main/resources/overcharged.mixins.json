@@ -28,6 +28,7 @@
 		"CobwebBlockItemMixin",
 		"CobwebItemMixin",
 		"CobwebSnowballMixin",
+		"CreativeWorldDefaultsMixin",
 		"CompassBindingMixin",
 		"CraftingMenuLeatherRepairMixin",
 		"CreativeModeTabMixin",

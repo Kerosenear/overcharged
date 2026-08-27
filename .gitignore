@@ -39,6 +39,13 @@ replay_*.log
 *.hprof
 *.jfr
 
+# local Minecraft runtime (Temurin 21)
+tools/
+
+# Python verification caches
+__pycache__/
+*.pyc
+
 # local asset previews and editor backups
 tmp/
 *~

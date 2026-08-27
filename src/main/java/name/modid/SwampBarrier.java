@@ -24,18 +24,24 @@ import java.util.WeakHashMap;
 public final class SwampBarrier {
 	private static final int MINIMUM_SWAMP_AREA = 16 * 16;
 	private static final int BOTTOM_DEPTH = 15;
-	private static final int SPAWN_SAFETY_RADIUS = 96;
-	private static final int SPAWN_SEARCH_RADIUS = 512;
-	private static final int SPAWN_SEARCH_STEP = 32;
 	private static final String SPAWN_CHECK_TAG = "overcharged_swamp_spawn_checked_v2";
+	private static final String SPAWN_RELOCATION_PENDING_TAG = "overcharged_swamp_spawn_relocation_pending_v1";
+	private static final int INITIAL_SPAWN_SEARCH_RADIUS = 128;
+	private static final int INITIAL_SPAWN_ATTEMPTS_PER_TICK = 12;
+	private static final int MAX_INITIAL_SPAWN_ATTEMPTS = 240;
 	private static final Map<ServerLevel, Map<Long, Boolean>> PROTECTED_COLUMNS = new WeakHashMap<>();
 	private static final Map<UUID, Long> LAST_TOUCH_MESSAGES = new HashMap<>();
+	private static final Map<UUID, InitialSpawnSearch> INITIAL_SPAWN_SEARCHES = new HashMap<>();
 
 	private SwampBarrier() {
 	}
 
 	public static void tick(ServerPlayer player) {
-		if (!(player.level() instanceof ServerLevel level) || level.dimension() != Level.OVERWORLD || level.getGameTime() % 5L != 0L) {
+		if (!(player.level() instanceof ServerLevel level) || level.dimension() != Level.OVERWORLD) {
+			return;
+		}
+		tryRelocateInitialSpawn(player, level);
+		if (level.getGameTime() % 5L != 0L) {
 			return;
 		}
 
@@ -68,11 +74,75 @@ public final class SwampBarrier {
 			return;
 		}
 
-		Vec3 safePosition = findSafeInitialSpawn(level, player.blockPosition());
-		if (safePosition != null) {
-			player.teleportTo(level, safePosition.x, safePosition.y, safePosition.z, player.getYRot(), player.getXRot());
+		// A join callback runs on the server thread.  Never call getHeight across a
+		// large, unloaded area here: it can synchronously generate hundreds of
+		// chunks and leave the newly connected client in an empty world for minutes.
+		player.addTag(SPAWN_RELOCATION_PENDING_TAG);
+		INITIAL_SPAWN_SEARCHES.put(player.getUUID(), new InitialSpawnSearch(player.blockPosition()));
+	}
+
+	private static void tryRelocateInitialSpawn(ServerPlayer player, ServerLevel level) {
+		if (!player.getTags().contains(SPAWN_RELOCATION_PENDING_TAG) || level.getGameTime() % 20L != 0L) {
+			return;
 		}
+
+		BlockPos currentPosition = player.blockPosition();
+		if (!isColumnLoaded(level, currentPosition.getX(), currentPosition.getZ())) {
+			return;
+		}
+		if (!isSwampColumn(level, currentPosition.getX(), currentPosition.getZ())) {
+			finishInitialSpawnSearch(player);
+			return;
+		}
+
+		InitialSpawnSearch search = INITIAL_SPAWN_SEARCHES.computeIfAbsent(
+			player.getUUID(),
+			ignored -> new InitialSpawnSearch(currentPosition)
+		);
+		for (int attempt = 0; attempt < INITIAL_SPAWN_ATTEMPTS_PER_TICK
+			&& search.attempts() < MAX_INITIAL_SPAWN_ATTEMPTS; attempt++) {
+			int radius = 16 + level.random.nextInt(INITIAL_SPAWN_SEARCH_RADIUS - 15);
+			int x = search.origin().getX() + level.random.nextInt(radius * 2 + 1) - radius;
+			int z = search.origin().getZ() + level.random.nextInt(radius * 2 + 1) - radius;
+			search.incrementAttempts();
+
+			Vec3 safePosition = findLoadedSafeSpawnPosition(level, x, z);
+			if (safePosition == null) {
+				continue;
+			}
+			player.teleportTo(level, safePosition.x, safePosition.y, safePosition.z, player.getYRot(), player.getXRot());
+			finishInitialSpawnSearch(player);
+			return;
+		}
+
+		if (search.attempts() >= MAX_INITIAL_SPAWN_ATTEMPTS) {
+			finishInitialSpawnSearch(player);
+		}
+	}
+
+	private static Vec3 findLoadedSafeSpawnPosition(ServerLevel level, int x, int z) {
+		if (!isColumnLoaded(level, x, z) || isSwampColumn(level, x, z)) {
+			return null;
+		}
+		int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+		BlockPos position = new BlockPos(x, y, z);
+		if (!level.isEmptyBlock(position)
+			|| !level.isEmptyBlock(position.above())
+			|| !level.getFluidState(position).isEmpty()
+			|| !level.getBlockState(position.below()).isFaceSturdy(level, position.below(), Direction.UP)) {
+			return null;
+		}
+		return new Vec3(x + 0.5D, y, z + 0.5D);
+	}
+
+	private static boolean isColumnLoaded(ServerLevel level, int x, int z) {
+		return level.hasChunk(x >> 4, z >> 4);
+	}
+
+	private static void finishInitialSpawnSearch(ServerPlayer player) {
+		player.removeTag(SPAWN_RELOCATION_PENDING_TAG);
 		player.addTag(SPAWN_CHECK_TAG);
+		INITIAL_SPAWN_SEARCHES.remove(player.getUUID());
 	}
 
 	private static boolean isActive(ServerLevel level) {
@@ -152,45 +222,27 @@ public final class SwampBarrier {
 		}
 	}
 
-	private static Vec3 findSafeInitialSpawn(ServerLevel level, BlockPos origin) {
-		for (int radius = 0; radius <= SPAWN_SEARCH_RADIUS; radius += SPAWN_SEARCH_STEP) {
-			for (int offsetX = -radius; offsetX <= radius; offsetX += SPAWN_SEARCH_STEP) {
-				for (int offsetZ = -radius; offsetZ <= radius; offsetZ += SPAWN_SEARCH_STEP) {
-					if (radius != 0 && Math.max(Math.abs(offsetX), Math.abs(offsetZ)) != radius) {
-						continue;
-					}
-					int x = origin.getX() + offsetX;
-					int z = origin.getZ() + offsetZ;
-					if (isSafeInitialSpawnArea(level, x, z)) {
-						int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-						return new Vec3(x + 0.5D, y, z + 0.5D);
-					}
-				}
-			}
-		}
-		return null;
-	}
-
-	private static boolean isSafeInitialSpawnArea(ServerLevel level, int centerX, int centerZ) {
-		int spawnY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, centerX, centerZ);
-		BlockPos spawnPosition = new BlockPos(centerX, spawnY, centerZ);
-		if (!level.isEmptyBlock(spawnPosition)
-			|| !level.isEmptyBlock(spawnPosition.above())
-			|| !level.getFluidState(spawnPosition).isEmpty()
-			|| !level.getBlockState(spawnPosition.below()).isFaceSturdy(level, spawnPosition.below(), Direction.UP)) {
-			return false;
-		}
-
-		for (int xOffset = -SPAWN_SAFETY_RADIUS; xOffset <= SPAWN_SAFETY_RADIUS; xOffset += 8) {
-			for (int zOffset = -SPAWN_SAFETY_RADIUS; zOffset <= SPAWN_SAFETY_RADIUS; zOffset += 8) {
-				if (isSwampColumn(level, centerX + xOffset, centerZ + zOffset)) {
-					return false;
-				}
-			}
-		}
-		return true;
-	}
-
 	private record Column(int x, int z) {
+	}
+
+	private static final class InitialSpawnSearch {
+		private final BlockPos origin;
+		private int attempts;
+
+		private InitialSpawnSearch(BlockPos origin) {
+			this.origin = origin.immutable();
+		}
+
+		private BlockPos origin() {
+			return origin;
+		}
+
+		private int attempts() {
+			return attempts;
+		}
+
+		private void incrementAttempts() {
+			attempts++;
+		}
 	}
 }
