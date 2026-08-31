@@ -5,39 +5,42 @@
     "argument1": {
       "type": "minecraft:noise",
       "noise": "overcharged:nether/small_gap_mask",
-      "xz_scale": 1.0,
-      "y_scale": 0.0
+      "xz_scale": 1,
+      "y_scale": 0
     },
     "argument2": {
       "type": "minecraft:mul",
       "argument1": 0.16,
       "argument2": {
-        "type": "minecraft:noise",
+        "type": "minecraft:shifted_noise",
         "noise": "overcharged:nether/small_island_edge_roughness",
-        "xz_scale": 1.0,
-        "y_scale": 1.0
+        "xz_scale": 1,
+        "y_scale": 1,
+        "shift_x": 0,
+        "shift_y": -35,
+        "shift_z": 0
       }
     }
   },
   "min_inclusive": -0.06,
   "max_exclusive": 0.06,
-  "when_in_range": -1.0,
+  "when_in_range": -1,
   "when_out_of_range": {
     "type": "minecraft:min",
     "argument1": {
       "type": "minecraft:min",
       "argument1": {
         "type": "minecraft:min",
+        "argument1": {
+          "type": "minecraft:add",
           "argument1": {
-            "type": "minecraft:add",
-            "argument1": {
-              "type": "minecraft:y_clamped_gradient",
-              "from_y": 88,
-              "to_y": 112,
-              "from_value": -2.5,
-              "to_value": 3.0
-            },
-            "argument2": {
+            "type": "minecraft:y_clamped_gradient",
+            "from_y": 123,
+            "to_y": 147,
+            "from_value": -2.5,
+            "to_value": 3
+          },
+          "argument2": {
             "type": "minecraft:add",
             "argument1": {
               "type": "minecraft:add",
@@ -47,8 +50,8 @@
                 "argument2": {
                   "type": "minecraft:noise",
                   "noise": "overcharged:nether/island_bottom_profile",
-                  "xz_scale": 1.0,
-                  "y_scale": 0.0
+                  "xz_scale": 1,
+                  "y_scale": 0
                 }
               },
               "argument2": {
@@ -57,8 +60,8 @@
                 "argument2": {
                   "type": "minecraft:noise",
                   "noise": "overcharged:nether/small_island_bottom_profile",
-                  "xz_scale": 1.0,
-                  "y_scale": 0.0
+                  "xz_scale": 1,
+                  "y_scale": 0
                 }
               }
             },
@@ -70,18 +73,21 @@
                 "argument2": {
                   "type": "minecraft:noise",
                   "noise": "overcharged:nether/island_bottom_chaos",
-                  "xz_scale": 1.0,
-                  "y_scale": 0.0
+                  "xz_scale": 1,
+                  "y_scale": 0
                 }
               },
               "argument2": {
                 "type": "minecraft:mul",
                 "argument1": 0.7,
                 "argument2": {
-                  "type": "minecraft:noise",
+                  "type": "minecraft:shifted_noise",
                   "noise": "overcharged:nether/island_bottom_tendrils",
-                  "xz_scale": 1.0,
-                  "y_scale": 0.22
+                  "xz_scale": 1,
+                  "y_scale": 0.22,
+                  "shift_x": 0,
+                  "shift_y": -7.7,
+                  "shift_z": 0
                 }
               }
             }
@@ -89,19 +95,19 @@
         },
         "argument2": {
           "type": "minecraft:y_clamped_gradient",
-          "from_y": 75,
-          "to_y": 84,
-          "from_value": -2.0,
-          "to_value": 2.0
+          "from_y": 110,
+          "to_y": 119,
+          "from_value": -2,
+          "to_value": 2
         }
       },
       "argument2": {
         "type": "minecraft:add",
         "argument1": {
           "type": "minecraft:y_clamped_gradient",
-          "from_y": 120,
-          "to_y": 132,
-          "from_value": 3.0,
+          "from_y": 155,
+          "to_y": 167,
+          "from_value": 3,
           "to_value": -2.5
         },
         "argument2": {
@@ -112,8 +118,8 @@
             "argument2": {
               "type": "minecraft:noise",
               "noise": "overcharged:nether/island_top_profile",
-              "xz_scale": 1.0,
-              "y_scale": 0.0
+              "xz_scale": 1,
+              "y_scale": 0
             }
           },
           "argument2": {
@@ -122,8 +128,8 @@
             "argument2": {
               "type": "minecraft:noise",
               "noise": "overcharged:nether/small_island_top_profile",
-              "xz_scale": 1.0,
-              "y_scale": 0.0
+              "xz_scale": 1,
+              "y_scale": 0
             }
           }
         }
@@ -139,22 +145,25 @@
           "argument2": {
             "type": "minecraft:noise",
             "noise": "overcharged:nether/island_mask",
-            "xz_scale": 1.0,
-            "y_scale": 0.0
+            "xz_scale": 1,
+            "y_scale": 0
           }
         },
         "argument2": {
           "type": "minecraft:mul",
           "argument1": 0.2,
           "argument2": {
-            "type": "minecraft:noise",
+            "type": "minecraft:shifted_noise",
             "noise": "overcharged:nether/island_edge_roughness",
-            "xz_scale": 1.0,
-            "y_scale": 1.0
+            "xz_scale": 1,
+            "y_scale": 1,
+            "shift_x": 0,
+            "shift_y": -35,
+            "shift_z": 0
           }
         }
       },
-      "argument2": 0.0
+      "argument2": 0
     }
   }
 }

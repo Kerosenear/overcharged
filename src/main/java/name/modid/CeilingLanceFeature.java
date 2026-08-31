@@ -11,9 +11,9 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 
 /** Places the long Nether ceiling stalactites as actual overlapping cones. */
 public class CeilingLanceFeature extends Feature<NoneFeatureConfiguration> {
-	private static final int MIN_TIP_Y = 114;
-	private static final int CEILING_ROOT_Y = 183;
-	private static final int FLOOR_ROOT_Y = 125;
+	private static final int MIN_TIP_Y = NetherVerticalLayout.MIN_LANCE_TIP;
+	private static final int CEILING_ROOT_Y = NetherVerticalLayout.CEILING_ROOT;
+	private static final int FLOOR_ROOT_Y = NetherVerticalLayout.UPPER_PLATFORM_ROOT;
 	private static final int ROOT_EMBED_DEPTH = 6;
 	private static final int MAX_JOIN_GAP = 5;
 
@@ -383,7 +383,7 @@ public class CeilingLanceFeature extends Feature<NoneFeatureConfiguration> {
 	}
 
 	private static BlockPos findCeilingAnchor(WorldGenLevel level, int x, int z) {
-		for (int y = CEILING_ROOT_Y; y >= 150; y--) {
+		for (int y = CEILING_ROOT_Y; y >= NetherVerticalLayout.MIN_CEILING_ANCHOR; y--) {
 			BlockPos position = new BlockPos(x, y, z);
 			if (level.getBlockState(position).isSolid() && level.isEmptyBlock(position.below())) {
 				return position;
@@ -406,7 +406,7 @@ public class CeilingLanceFeature extends Feature<NoneFeatureConfiguration> {
 	}
 
 	private static BlockPos findPlatformAnchor(WorldGenLevel level, int x, int z) {
-		for (int y = FLOOR_ROOT_Y + 12; y >= 75; y--) {
+		for (int y = FLOOR_ROOT_Y + 12; y >= NetherVerticalLayout.MIN_UPPER_PLATFORM_ANCHOR; y--) {
 			BlockPos position = new BlockPos(x, y, z);
 			if (level.getBlockState(position).isSolid() && level.isEmptyBlock(position.above())) {
 				return position;

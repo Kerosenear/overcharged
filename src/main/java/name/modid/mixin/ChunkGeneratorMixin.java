@@ -38,9 +38,9 @@ public abstract class ChunkGeneratorMixin {
 		Structure mega = registryAccess.registryOrThrow(Registries.STRUCTURE)
 			.getOptional(NetherMegaStructure.KEY.location())
 			.orElse(null);
-		if (mega == null || chunk.getStartForStructure(mega) != null) return;
+		if (!(mega instanceof NetherMegaStructure netherMega) || chunk.getStartForStructure(mega) != null) return;
 
-		PiecesContainer pieces = NetherMegaStructure.createPieces(templateManager, chunkPos, structureState.getLevelSeed());
+		PiecesContainer pieces = netherMega.createConfiguredPieces(templateManager, chunkPos, structureState.getLevelSeed());
 		if (!pieces.isEmpty()) {
 			chunk.setStartForStructure(mega, new StructureStart(mega, chunkPos, 0, pieces));
 		}

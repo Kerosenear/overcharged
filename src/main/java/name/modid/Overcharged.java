@@ -42,6 +42,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
@@ -783,6 +784,11 @@ public class Overcharged implements ModInitializer {
 		ResourceLocation.fromNamespaceAndPath(MOD_ID, "nether_megastructure"),
 		(StructurePieceType.StructureTemplateType) NetherMegaPiece::new
 	);
+	public static final StructureProcessorType<NetherMegaCracks> NETHER_MEGA_CRACK_PROCESSOR_TYPE = Registry.register(
+		BuiltInRegistries.STRUCTURE_PROCESSOR,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "nether_mega_cracks"),
+		() -> NetherMegaCracks.CODEC
+	);
 	public static final StructureType<SurfaceStoneDepositStructure> SURFACE_STONE_DEPOSIT_STRUCTURE_TYPE = Registry.register(
 		BuiltInRegistries.STRUCTURE_TYPE,
 		ResourceLocation.fromNamespaceAndPath(MOD_ID, "surface_stone_deposit"),
@@ -875,6 +881,9 @@ public class Overcharged implements ModInitializer {
 			DripstoneLurkerEntity::checkDripstoneLurkerSpawnRules
 		);
 		BiomeModifications.addSpawn(BiomeSelectors.foundInOverworld(), MobCategory.MONSTER, DRIPSTONE_LURKER, 180, 1, 3);
+		BiomeModifications.create(ResourceLocation.fromNamespaceAndPath(MOD_ID, "temporary_nether_spawn_exclusions"))
+			.add(ModificationPhase.REMOVALS, BiomeSelectors.foundInTheNether(), context ->
+				context.getSpawnSettings().removeSpawns((category, spawn) -> NetherMobSpawns.disabled(spawn.type)));
 		BiomeModifications.addFeature(
 			BiomeSelectors.foundInTheNether(),
 			GenerationStep.Decoration.UNDERGROUND_ORES,

@@ -100,7 +100,7 @@ public class VolcanoNetherPortalBlock extends Block implements Portal {
 					if (Math.max(Math.abs(offsetX), Math.abs(offsetZ)) != radius) {
 						continue;
 					}
-					for (int y = 110; y > PrimordianHeatEffect.FIRST_LEVEL_MAX_Y; y--) {
+					for (int y = NetherVerticalLayout.PORTAL_SEARCH_TOP; y > PrimordianHeatEffect.FIRST_LEVEL_MAX_Y; y--) {
 						BlockPos candidate = new BlockPos(centerX + offsetX, y, centerZ + offsetZ);
 						if (isSafeDestination(level, candidate)) {
 							return candidate;
@@ -109,7 +109,7 @@ public class VolcanoNetherPortalBlock extends Block implements Portal {
 				}
 			}
 		}
-		return createArrivalPlatform(level, new BlockPos(centerX, 90, centerZ));
+		return createArrivalPlatform(level, new BlockPos(centerX, NetherVerticalLayout.PORTAL_FALLBACK_Y, centerZ));
 	}
 
 	private static BlockPos createArrivalPlatform(ServerLevel level, BlockPos arrival) {

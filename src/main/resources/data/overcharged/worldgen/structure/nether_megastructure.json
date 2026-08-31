@@ -3,5 +3,162 @@
   "biomes": "#minecraft:is_nether",
   "spawn_overrides": {},
   "step": "surface_structures",
-  "terrain_adaptation": "none"
+  "terrain_adaptation": "none",
+  "planning": {
+    "layout": {
+      "max_empty_cells": 6,
+      "empty_cluster_chance": 0.12,
+      "empty_horizontal_band_chance": 0.04,
+      "empty_vertical_band_chance": 0.04,
+      "empty_sector_chance": 0.08,
+      "empty_cell_cluster_chance": 0.65,
+      "empty_cell_line_chance": 0.20,
+      "stairs_chance": 1.0,
+      "floor_two_min_modules": 1,
+      "floor_two_max_modules": 15,
+      "reconnect_disconnected_chance": 0.80
+    },
+    "platforms": {
+      "default_chance": 0.05,
+      "chance_by_module": {
+        "bridge": 0.05,
+        "corner": 0.05,
+        "dead_end": 0.05,
+        "three_way_crossroads": 0.05,
+        "crossroads": 0.25
+      },
+      "first_spread_chance": 0.70,
+      "continued_spread_chance": 0.55,
+      "planning_region_sectors": 4,
+      "max_spread_steps": 64,
+      "cluster_separation_sectors": 3,
+      "nearby_cluster_max_modules": 2
+    },
+    "foundations": {
+      "interior_pillars_chance": 0.0,
+      "pillars_3_weight": 0.3333333333333333,
+      "pillars_8_weight": 0.3333333333333333,
+      "family_region_cells": 8,
+      "family_cohesion": 1.0,
+      "dead_end_pillars_6_chance": 0.50,
+      "isolated_pillars_6_chance": 0.50,
+      "dense_pillars_7": true,
+      "dense_pillars_3": false,
+      "always_supported_modules": ["corner", "three_way_crossroads", "crossroads"]
+    },
+    "architecture": {
+      "enabled": true,
+      "planning_region_sectors": 16,
+      "min_zone_sectors": 3,
+      "max_zone_sectors": 5,
+      "modules_per_sector": 6.666666666666667,
+      "set_weights": {"open_1": 1.0, "open_2": 1.0, "closed_1": 1.0, "closed_2": 1.0, "ribcage": 1.0, "alley": 1.0},
+      "closed_neighbour_chance": 0.75,
+      "columns_1_chance": 0.25,
+      "columns_1_sets": ["open_1", "open_2", "ribcage"],
+      "ruined_set_chance": 0.15,
+      "ruined_neighbour_chance": 0.30,
+      "ruined_module_chance": 0.35
+    },
+    "loot": {
+      "chance": 0.03,
+      "second_chance": 0.03,
+      "dead_end_chance": 0.30,
+      "dead_end_second_chance": 0.30,
+      "closed_chance": 0.06,
+      "closed_second_chance": 0.06,
+      "room_chance": 0.30,
+      "room_second_chance": 0.30,
+      "thick_columns_chance": 0.80
+    },
+    "remnants": {
+      "chance": 0.20,
+      "min_top_y": 29,
+      "max_top_y": 37
+    },
+    "rooms": {
+      "chance": 0.05,
+      "additional_chance": 0.05,
+      "dead_end_chance": 0.50
+    },
+    "decor": {
+      "old_city_bridge_chance": 0.30,
+      "old_city_bridge_weights": {"thick_columns": 1.0, "colonnade": 1.0, "benches": 1.0},
+      "old_city_peak_chance": 0.20,
+      "colonnade_column_weights": [20.0, 18.0, 17.0, 16.0, 15.0, 14.0]
+    },
+    "cracks": {
+      "enabled": true,
+      "spacing_blocks": 32,
+      "density": 0.75,
+      "length_blocks": 28.0,
+      "width_blocks": 1.15,
+      "branch_chance": 0.65,
+      "noise_chance": 0.08
+    },
+    "biomes": {
+      "region_sectors": 32,
+      "profiles": {
+        "pathways": {
+          "weight": 0.35,
+          "min_sectors": 5,
+          "max_sectors": 20,
+          "layout_family": "extra_small",
+          "sparse_paths": true,
+          "junction_penalty": 10.0,
+          "cell_penalty": 1.0,
+          "variation": 1.5,
+          "only_foundation": "overcharged:nether_megastructure/base/pillars_9/pillars_9",
+          "platforms": {
+            "default_chance": 0.0,
+            "chance_by_module": {},
+            "first_spread_chance": 0.0,
+            "continued_spread_chance": 0.0,
+            "max_spread_steps": 0
+          }
+        },
+        "pipes": {
+          "weight": 0.55,
+          "min_sectors": 20,
+          "max_sectors": 40,
+          "layout_family": "extra_small",
+          "sparse_paths": true,
+          "elongated": true,
+          "junction_penalty": 40.0,
+          "cell_penalty": 1.0,
+          "variation": 0.25,
+          "only_foundation": "overcharged:nether_megastructure/base/pillars_9/pillars_9",
+          "architecture_set": "pipes",
+          "architecture_variant": "pipe",
+          "platforms": {
+            "default_chance": 0.0,
+            "chance_by_module": {},
+            "first_spread_chance": 0.0,
+            "continued_spread_chance": 0.0,
+            "max_spread_steps": 0
+          }
+        },
+        "old_city": {
+          "weight": 0.35,
+          "min_sectors": 1,
+          "max_sectors": 3,
+          "layout_family": "small",
+          "sparse_paths": true,
+          "junction_penalty": 10.0,
+          "cell_penalty": 1.0,
+          "variation": 1.5,
+          "layout": {
+            "stairs_chance": 0.0
+          },
+          "platforms": {
+            "default_chance": 0.0,
+            "chance_by_module": {},
+            "first_spread_chance": 0.0,
+            "continued_spread_chance": 0.0,
+            "max_spread_steps": 0
+          }
+        }
+      }
+    }
+  }
 }

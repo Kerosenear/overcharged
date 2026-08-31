@@ -12,7 +12,7 @@
   "disable_mob_generation": false,
   "legacy_random_source": true,
   "noise": {
-    "height": 192,
+    "height": 240,
     "min_y": 0,
     "size_horizontal": 1,
     "size_vertical": 2
@@ -59,15 +59,28 @@
       {
         "type": "minecraft:condition",
         "if_true": {
+          "type": "minecraft:y_above",
+          "add_stone_depth": false,
+          "anchor": {"absolute": 227},
+          "surface_depth_multiplier": 0
+        },
+        "then_run": {
+          "type": "minecraft:block",
+          "result_state": {"Name": "minecraft:air"}
+        }
+      },
+      {
+        "type": "minecraft:condition",
+        "if_true": {
           "type": "minecraft:not",
           "invert": {
             "type": "minecraft:vertical_gradient",
             "false_at_and_above": {
-              "below_top": 0
+              "absolute": 226
             },
             "random_name": "minecraft:bedrock_roof",
             "true_at_and_below": {
-              "below_top": 5
+              "absolute": 221
             }
           }
         },
@@ -103,7 +116,7 @@
           "type": "minecraft:y_above",
           "add_stone_depth": false,
           "anchor": {
-            "below_top": 5
+            "absolute": 221
           },
           "surface_depth_multiplier": 0
         },
