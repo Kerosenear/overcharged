@@ -9,14 +9,17 @@ import name.modid.CopycatMarkers;
 import name.modid.EnderChestAvailabilityPayload;
 import name.modid.EnderChestCooldownPayload;
 import name.modid.HealthDebugPayload;
+import name.modid.RecipeGatewayPayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -39,6 +42,15 @@ import org.thinkingstudio.ryoamiclights.api.DynamicLightHandler;
 import org.thinkingstudio.ryoamiclights.api.DynamicLightHandlers;
 
 public class OverchargedClient implements ClientModInitializer {
+	private static final name.modid.NetherChestBlockEntity NETHER_CHEST_ITEM_RENDER_ENTITY =
+		new name.modid.NetherChestBlockEntity(
+			net.minecraft.core.BlockPos.ZERO,
+			Overcharged.NETHER_CHEST.defaultBlockState().setValue(
+				net.minecraft.world.level.block.ChestBlock.FACING,
+				net.minecraft.core.Direction.SOUTH
+			)
+		);
+
 	@Override
 	public void onInitializeClient() {
 		registerGreatBowProperties();
@@ -57,6 +69,10 @@ public class OverchargedClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(HealthDebugPayload.TYPE, (payload, context) ->
 			context.client().execute(() -> HealthDebugClientState.setEnabled(payload.enabled()))
 		);
+		ClientPlayNetworking.registerGlobalReceiver(RecipeGatewayPayload.TYPE, (payload, context) ->
+			context.client().execute(() -> RecipeGatewayClientState.update(payload.recipeIds()))
+		);
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> RecipeGatewayClientState.clear());
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			if (!HealthDebugClientState.isEnabled()
 				|| client.player == null
@@ -82,6 +98,12 @@ public class OverchargedClient implements ClientModInitializer {
 		MenuScreens.register(Overcharged.QUIVER_MENU, QuiverScreen::new);
 		MenuScreens.register(Overcharged.WEAPON_ARROW_SELECTOR_MENU, WeaponArrowSelectorScreen::new);
 		BlockEntityRendererRegistry.register(Overcharged.COPYCAT_DUST_BLOCK_ENTITY, CopycatDustBlockEntityRenderer::new);
+		BlockEntityRendererRegistry.register(Overcharged.NETHER_CHEST_BLOCK_ENTITY, NetherChestBlockEntityRenderer::new);
+		BuiltinItemRendererRegistry.INSTANCE.register(Overcharged.NETHER_CHEST_ITEM, (stack, mode, matrices, vertices, light, overlay) ->
+			Minecraft.getInstance().getBlockEntityRenderDispatcher().renderItem(
+				NETHER_CHEST_ITEM_RENDER_ENTITY, matrices, vertices, light, overlay
+			)
+		);
 		EntityRendererRegistry.register(Overcharged.ENDER_APPARITION, EnderApparitionRenderer::new);
 		EntityRendererRegistry.register(Overcharged.DRIPSTONE_LURKER, DripstoneLurkerRenderer::new);
 		EntityRendererRegistry.register(Overcharged.OVERCHARGED_GOLEM, OverchargedGolemRenderer::new);

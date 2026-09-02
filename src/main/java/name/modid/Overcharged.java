@@ -505,6 +505,21 @@ public class Overcharged implements ModInitializer {
 		ResourceLocation.fromNamespaceAndPath(MOD_ID, "copycat_dust_block"),
 		BlockEntityType.Builder.of(CopycatDustBlockEntity::new, COPYCAT_DUST_BLOCK).build(null)
 	);
+	public static final NetherChestBlock NETHER_CHEST = Registry.register(
+		BuiltInRegistries.BLOCK,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "nether_chest"),
+		new NetherChestBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.CHEST))
+	);
+	public static final Item NETHER_CHEST_ITEM = Registry.register(
+		BuiltInRegistries.ITEM,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "nether_chest"),
+		new BlockItem(NETHER_CHEST, new Item.Properties())
+	);
+	public static final BlockEntityType<NetherChestBlockEntity> NETHER_CHEST_BLOCK_ENTITY = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "nether_chest"),
+		BlockEntityType.Builder.of(NetherChestBlockEntity::new, NETHER_CHEST).build(null)
+	);
 	public static final Block BASIC_BREWING_STAND = Registry.register(
 		BuiltInRegistries.BLOCK,
 		ResourceLocation.fromNamespaceAndPath(MOD_ID, "basic_brewing_stand"),
@@ -726,6 +741,7 @@ public class Overcharged implements ModInitializer {
 				output.accept(registeredBlockItem(PURE_GOLD_BLOCK));
 				output.accept(LAPIS_MARK_ITEM);
 				output.accept(COPYCAT_DUST_BLOCK_ITEM);
+				output.accept(NETHER_CHEST_ITEM);
 				output.accept(BASIC_BREWING_STAND_ITEM);
 				output.accept(IRON_LIGHTNING_ROD_ITEM);
 				output.accept(GOLD_LIGHTNING_ROD_ITEM);
@@ -783,6 +799,9 @@ public class Overcharged implements ModInitializer {
 	private static final ResourceKey<PlacedFeature> NATURAL_LAVA_SPRING_MID = placedFeatureKey("natural_lava_spring_mid");
 	private static final ResourceKey<PlacedFeature> SPARSE_REDSTONE_ORE = placedFeatureKey("sparse_redstone_ore");
 	private static final ResourceKey<PlacedFeature> SPARSE_REDSTONE_ORE_LOWER = placedFeatureKey("sparse_redstone_ore_lower");
+	private static final ResourceKey<PlacedFeature> SPARSE_IRON_ORE_UPPER = placedFeatureKey("sparse_iron_ore_upper");
+	private static final ResourceKey<PlacedFeature> SPARSE_IRON_ORE_MIDDLE = placedFeatureKey("sparse_iron_ore_middle");
+	private static final ResourceKey<PlacedFeature> SPARSE_IRON_ORE_SMALL = placedFeatureKey("sparse_iron_ore_small");
 
 	// This logger is used to write text to the console and the log file.
 	// It is considered best practice to use your mod id as the logger's name.
@@ -796,6 +815,7 @@ public class Overcharged implements ModInitializer {
 		PayloadTypeRegistry.playS2C().register(EnderChestAvailabilityPayload.TYPE, EnderChestAvailabilityPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(EnderChestCooldownPayload.TYPE, EnderChestCooldownPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(HealthDebugPayload.TYPE, HealthDebugPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(RecipeGatewayPayload.TYPE, RecipeGatewayPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(DepositEnderChestPayload.TYPE, DepositEnderChestPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(EnchantmentSelectionPayload.TYPE, EnchantmentSelectionPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(ValuableStoragePayload.TYPE, ValuableStoragePayload.CODEC);
@@ -873,6 +893,17 @@ public class Overcharged implements ModInitializer {
 			.add(ModificationPhase.ADDITIONS, BiomeSelectors.foundInOverworld(), context -> {
 				context.getGenerationSettings().addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, SPARSE_REDSTONE_ORE);
 				context.getGenerationSettings().addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, SPARSE_REDSTONE_ORE_LOWER);
+			});
+		BiomeModifications.create(ResourceLocation.fromNamespaceAndPath(MOD_ID, "reduce_iron_ore_generation"))
+			.add(ModificationPhase.REMOVALS, BiomeSelectors.foundInOverworld(), context -> {
+				context.getGenerationSettings().removeFeature(GenerationStep.Decoration.UNDERGROUND_ORES, OrePlacements.ORE_IRON_UPPER);
+				context.getGenerationSettings().removeFeature(GenerationStep.Decoration.UNDERGROUND_ORES, OrePlacements.ORE_IRON_MIDDLE);
+				context.getGenerationSettings().removeFeature(GenerationStep.Decoration.UNDERGROUND_ORES, OrePlacements.ORE_IRON_SMALL);
+			})
+			.add(ModificationPhase.ADDITIONS, BiomeSelectors.foundInOverworld(), context -> {
+				context.getGenerationSettings().addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, SPARSE_IRON_ORE_UPPER);
+				context.getGenerationSettings().addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, SPARSE_IRON_ORE_MIDDLE);
+				context.getGenerationSettings().addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, SPARSE_IRON_ORE_SMALL);
 			});
 		BiomeModifications.create(ResourceLocation.fromNamespaceAndPath(MOD_ID, "replace_lava_lake_generation"))
 			.add(ModificationPhase.REMOVALS, BiomeSelectors.foundInOverworld(), context -> {
@@ -953,6 +984,8 @@ public class Overcharged implements ModInitializer {
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> entries.accept(ENDER_SEAL));
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> entries.accept(POTION_TRAP));
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> entries.accept(POWDER_EXTRACTOR_ITEM));
+		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries ->
+			entries.addAfter(Items.CHEST, NETHER_CHEST_ITEM));
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.BUILDING_BLOCKS).register(entries -> entries.accept(COPYCAT_DUST_BLOCK_ITEM));
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries ->
 			entries.addAfter(Items.BREWING_STAND, BASIC_BREWING_STAND_ITEM));
@@ -1052,7 +1085,7 @@ public class Overcharged implements ModInitializer {
 		});
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {
 			if (entity instanceof ServerPlayer player) {
-				removeInventoryItemsOnDeath(player);
+				removeInventoryItemsOnDeath(player, damageSource);
 			}
 			if (entity instanceof net.minecraft.world.entity.Mob
 				&& damageSource.getEntity() instanceof ServerPlayer player
@@ -1385,7 +1418,7 @@ public class Overcharged implements ModInitializer {
 		foodSlots.overcharged$setReceivedStartingApple(true);
 	}
 
-	private static void removeInventoryItemsOnDeath(ServerPlayer player) {
+	private static void removeInventoryItemsOnDeath(ServerPlayer player, net.minecraft.world.damagesource.DamageSource damageSource) {
 		int inventorySlots = Math.min(PlayerInventoryRows.ACTIVE_ITEM_SLOTS, player.getInventory().getContainerSize());
 		List<Integer> occupiedSlots = new ArrayList<>();
 		for (int slot = 0; slot < inventorySlots; slot++) {
@@ -1399,7 +1432,10 @@ public class Overcharged implements ModInitializer {
 		}
 
 		Collections.shuffle(occupiedSlots, ThreadLocalRandom.current());
-		int slotsToRemove = Math.max(1, (int) Math.ceil(occupiedSlots.size() * 0.15D));
+		double lossFraction = damageSource.is(net.minecraft.world.damagesource.DamageTypes.LAVA) || player.isInLava()
+			? 0.35D
+			: 0.15D;
+		int slotsToRemove = Math.max(1, (int) Math.ceil(occupiedSlots.size() * lossFraction));
 		for (int index = 0; index < slotsToRemove; index++) {
 			player.getInventory().setItem(occupiedSlots.get(index), ItemStack.EMPTY);
 		}
@@ -1666,6 +1702,7 @@ public class Overcharged implements ModInitializer {
 
 	private static boolean isDisabledItem(ItemStack stack) {
 		return DisabledTools.isShovel(stack)
+			|| DisabledTools.isNonIronHoe(stack)
 			|| DisabledTools.isBundle(stack)
 			|| DisabledTools.isFishingRod(stack)
 			|| DisabledTools.isFishingEnchantmentBook(stack)

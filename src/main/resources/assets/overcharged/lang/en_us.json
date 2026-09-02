@@ -90,6 +90,7 @@
   ,"item.overcharged.marking_lapis": "Marking Lapis"
   ,"block.overcharged.basic_brewing_stand": "Basic Brewing Stand"
   ,"container.overcharged.basic_brewing_stand": "Basic Brewing Stand"
+  ,"gui.overcharged.recipe_gateway": "Crafting this discovers new recipes"
   ,"block.overcharged.potion_trap": "Potion Trap"
   ,"block.overcharged.extractor": "Extractor"
   ,"item.overcharged.simple_arrow": "Simple Arrow"
@@ -122,4 +123,6 @@
   ,"enchantment.overcharged.fallen_king": "Fallen King"
   ,"enchantment.overcharged.berserker": "Berserker"
   ,"enchantment.overcharged.adrenaline": "Adrenaline"
+  ,"block.overcharged.nether_chest": "Nether Chest"
+  ,"container.overcharged.nether_chest": "Nether Chest"
 }

@@ -18,6 +18,7 @@ public class RecipeManagerMixin {
 		List<RecipeHolder<?>> filtered = new ArrayList<>();
 		for (RecipeHolder<?> recipe : recipes) {
 			if (!DisabledTools.isShovelRecipe(recipe.id())
+				&& !DisabledTools.isNonIronHoeRecipe(recipe.id())
 				&& !DisabledTools.isBundleRecipe(recipe.id())
 				&& !DisabledTools.isFishingRodRecipe(recipe.id())
 				&& !CopperContent.usesCopper(recipe.value())

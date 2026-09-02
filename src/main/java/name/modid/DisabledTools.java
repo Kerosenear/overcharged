@@ -20,6 +20,14 @@ public final class DisabledTools {
 			|| stack.is(Items.NETHERITE_SHOVEL);
 	}
 
+	public static boolean isNonIronHoe(ItemStack stack) {
+		return stack.is(Items.WOODEN_HOE)
+			|| stack.is(Items.STONE_HOE)
+			|| stack.is(Items.GOLDEN_HOE)
+			|| stack.is(Items.DIAMOND_HOE)
+			|| stack.is(Items.NETHERITE_HOE);
+	}
+
 	public static boolean isShovelRecipe(ResourceLocation recipeId) {
 		if (!recipeId.getNamespace().equals("minecraft")) {
 			return false;
@@ -30,6 +38,17 @@ public final class DisabledTools {
 			|| recipeId.getPath().equals("golden_shovel")
 			|| recipeId.getPath().equals("diamond_shovel")
 			|| recipeId.getPath().equals("netherite_shovel_smithing");
+	}
+
+	public static boolean isNonIronHoeRecipe(ResourceLocation recipeId) {
+		if (!recipeId.getNamespace().equals("minecraft")) {
+			return false;
+		}
+		return recipeId.getPath().equals("wooden_hoe")
+			|| recipeId.getPath().equals("stone_hoe")
+			|| recipeId.getPath().equals("golden_hoe")
+			|| recipeId.getPath().equals("diamond_hoe")
+			|| recipeId.getPath().equals("netherite_hoe_smithing");
 	}
 
 	public static boolean isBundle(ItemStack stack) {

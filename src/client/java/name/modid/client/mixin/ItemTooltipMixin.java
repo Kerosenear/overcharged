@@ -14,6 +14,8 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.effect.MobEffects;
@@ -32,7 +34,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @Mixin(ItemStack.class)
@@ -70,14 +74,14 @@ public class ItemTooltipMixin {
 
 	/** Adds the current player-side melee output to the normal item damage line. */
 	private static void addCurrentAttackDamage(List<Component> tooltip, ItemStack stack, Player player) {
-		if (player == null || stack != player.getMainHandItem()) {
+		if (player == null) {
 			return;
 		}
 		var attackDamage = player.getAttribute(Attributes.ATTACK_DAMAGE);
 		if (attackDamage == null) {
 			return;
 		}
-		double currentDamage = attackDamage.getValue()
+		double currentDamage = calculateDamageWithItem(player, stack)
 			+ FallenKingEnchantment.damageBonus(player, stack)
 			+ AdrenalineEnchantment.damageBonus(player, stack);
 		String attackDamageName = I18n.get(Attributes.ATTACK_DAMAGE.value().getDescriptionId());
@@ -90,6 +94,66 @@ public class ItemTooltipMixin {
 				return;
 			}
 		}
+	}
+
+	/** Calculates the fully charged, target-independent melee damage as if {@code stack} were held. */
+	private static double calculateDamageWithItem(Player player, ItemStack stack) {
+		var attackDamage = player.getAttribute(Attributes.ATTACK_DAMAGE);
+		ItemStack heldStack = player.getMainHandItem();
+		if (stack == heldStack) {
+			return attackDamage.getValue();
+		}
+
+		Set<ResourceLocation> heldModifierIds = new java.util.HashSet<>();
+		heldStack.forEachModifier(EquipmentSlot.MAINHAND, (attribute, modifier) -> {
+			if (attribute.equals(Attributes.ATTACK_DAMAGE)) {
+				heldModifierIds.add(modifier.id());
+			}
+		});
+		heldModifierIds.add(ResourceLocation.fromNamespaceAndPath(Overcharged.MOD_ID, "wooden_sword_damage"));
+
+		Map<ResourceLocation, AttributeModifier> modifiers = new LinkedHashMap<>();
+		for (AttributeModifier modifier : attackDamage.getModifiers()) {
+			if (!heldModifierIds.contains(modifier.id())) {
+				modifiers.put(modifier.id(), modifier);
+			}
+		}
+		stack.forEachModifier(EquipmentSlot.MAINHAND, (attribute, modifier) -> {
+			if (attribute.equals(Attributes.ATTACK_DAMAGE)) {
+				modifiers.put(modifier.id(), modifier);
+			}
+		});
+		if (stack.is(Items.WOODEN_SWORD)) {
+			modifiers.put(
+				ResourceLocation.fromNamespaceAndPath(Overcharged.MOD_ID, "wooden_sword_damage"),
+				new AttributeModifier(
+					ResourceLocation.fromNamespaceAndPath(Overcharged.MOD_ID, "wooden_sword_damage"),
+					NamedItemEffects.isTrainingSword(stack) ? -2.0D : 2.0D,
+					AttributeModifier.Operation.ADD_VALUE
+				)
+			);
+		}
+
+		double base = attackDamage.getBaseValue();
+		double added = base;
+		for (AttributeModifier modifier : modifiers.values()) {
+			if (modifier.operation() == AttributeModifier.Operation.ADD_VALUE) {
+				added += modifier.amount();
+			}
+		}
+		double multipliedBase = added;
+		for (AttributeModifier modifier : modifiers.values()) {
+			if (modifier.operation() == AttributeModifier.Operation.ADD_MULTIPLIED_BASE) {
+				multipliedBase += base * modifier.amount();
+			}
+		}
+		double result = multipliedBase;
+		for (AttributeModifier modifier : modifiers.values()) {
+			if (modifier.operation() == AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL) {
+				result *= 1.0D + modifier.amount();
+			}
+		}
+		return Attributes.ATTACK_DAMAGE.value().sanitizeValue(result);
 	}
 
 	private static void addLeatherArmorDetails(List<Component> tooltip, ItemStack stack) {

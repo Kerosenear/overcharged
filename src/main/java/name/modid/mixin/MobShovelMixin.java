@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Mob.class)
 public class MobShovelMixin {
 	@Inject(method = "tick", at = @At("HEAD"))
-	private void removeEquippedShovels(CallbackInfo callbackInfo) {
+	private void removeEquippedDisabledTools(CallbackInfo callbackInfo) {
 		Mob mob = (Mob) (Object) this;
 		if (mob.level().isClientSide) {
 			return;
@@ -24,7 +24,8 @@ public class MobShovelMixin {
 			return;
 		}
 		for (InteractionHand hand : InteractionHand.values()) {
-			if (DisabledTools.isShovel(mob.getItemInHand(hand))) {
+			if (DisabledTools.isShovel(mob.getItemInHand(hand))
+				|| DisabledTools.isNonIronHoe(mob.getItemInHand(hand))) {
 				mob.setItemInHand(hand, ItemStack.EMPTY);
 			}
 		}

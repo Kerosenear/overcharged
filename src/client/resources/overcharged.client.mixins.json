@@ -17,6 +17,7 @@
 		"GuiMixin",
 		"IronGolemFlowerLayerMixin",
 		"InventoryScreenMixin",
+		"RecipeButtonMixin",
 		"ItemTooltipMixin"
 		,"MinecraftPickBlockMixin"
 		,"EncroachingDarknessFogMixin"

@@ -11,7 +11,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(AbstractVillager.class)
 public class AbstractVillagerMixin {
 	@Inject(method = "getOffers", at = @At("RETURN"))
-	private void removeShovelTrades(CallbackInfoReturnable<MerchantOffers> callbackInfo) {
-		callbackInfo.getReturnValue().removeIf(offer -> DisabledTools.isShovel(offer.getResult()));
+	private void removeDisabledToolTrades(CallbackInfoReturnable<MerchantOffers> callbackInfo) {
+		callbackInfo.getReturnValue().removeIf(offer -> DisabledTools.isShovel(offer.getResult())
+			|| DisabledTools.isNonIronHoe(offer.getResult()));
 	}
 }

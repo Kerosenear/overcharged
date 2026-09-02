@@ -24,6 +24,7 @@ public class ItemEntityMixin {
 			stack = itemEntity.getItem();
 		}
 		if (DisabledTools.isShovel(stack)
+			|| DisabledTools.isNonIronHoe(stack)
 			|| DisabledTools.isBundle(stack)
 			|| CopperContent.isCopperItem(stack)
 			|| stack.is(Items.TOTEM_OF_UNDYING)

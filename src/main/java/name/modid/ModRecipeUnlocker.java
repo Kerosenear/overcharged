@@ -8,6 +8,8 @@ import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,8 +35,9 @@ public final class ModRecipeUnlocker {
 		}
 		tickCounter = 0;
 
-		List<RecipeHolder<CraftingRecipe>> modRecipes = server.getRecipeManager()
-			.getAllRecipesFor(RecipeType.CRAFTING)
+		List<RecipeHolder<CraftingRecipe>> allCraftingRecipes = server.getRecipeManager()
+			.getAllRecipesFor(RecipeType.CRAFTING);
+		List<RecipeHolder<CraftingRecipe>> modRecipes = allCraftingRecipes
 			.stream()
 			.filter(holder ->
 				holder.id().getNamespace().equals(Overcharged.MOD_ID)
@@ -54,7 +57,42 @@ public final class ModRecipeUnlocker {
 			if (!unlocked.isEmpty()) {
 				player.awardRecipes(unlocked);
 			}
+			ServerPlayNetworking.send(player, new RecipeGatewayPayload(
+				findGatewayRecipes(player, allCraftingRecipes, knownItems)
+			));
 		}
+	}
+
+	private static List<ResourceLocation> findGatewayRecipes(
+		ServerPlayer player,
+		List<RecipeHolder<CraftingRecipe>> unlockableRecipes,
+		Set<String> knownItems
+	) {
+		List<ResourceLocation> gateways = new ArrayList<>();
+		for (RecipeHolder<CraftingRecipe> candidate : player.server.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
+			if (!player.getRecipeBook().contains(candidate) || candidate.value().isSpecial()) {
+				continue;
+			}
+			ItemStack result = candidate.value().getResultItem(player.registryAccess());
+			if (result.isEmpty()) {
+				continue;
+			}
+			String resultId = BuiltInRegistries.ITEM.getKey(result.getItem()).toString();
+			if (knownItems.contains(resultId)) {
+				continue;
+			}
+			Set<String> hypotheticalKnownItems = new java.util.HashSet<>(knownItems);
+			hypotheticalKnownItems.add(resultId);
+			boolean unlocksAnotherRecipe = unlockableRecipes.stream().anyMatch(target ->
+				!player.getRecipeBook().contains(target)
+					&& !target.value().isSpecial()
+					&& knowsEveryIngredient(target.value(), hypotheticalKnownItems)
+			);
+			if (unlocksAnotherRecipe) {
+				gateways.add(candidate.id());
+			}
+		}
+		return List.copyOf(gateways);
 	}
 
 	private static void rememberInventoryItems(ServerPlayer player, Set<String> knownItems) {

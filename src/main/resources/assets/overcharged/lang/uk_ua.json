@@ -25,6 +25,7 @@
   "block.overcharged.lapis_mark": "Лазуритна мітка"
   ,"block.overcharged.basic_brewing_stand": "Базова зіллєварка"
   ,"container.overcharged.basic_brewing_stand": "Базова зіллєварка"
+  ,"gui.overcharged.recipe_gateway": "Крафт відкриє нові рецепти"
   ,"effect.overcharged.low_armor": "Низький захист"
   ,"effect.overcharged.satiation": "Ситість"
   ,"effect.overcharged.empty_stomach": "Порожній шлунок"
@@ -67,4 +68,6 @@
   ,"enchantment.overcharged.fallen_king": "Загиблий король"
   ,"enchantment.overcharged.berserker": "Берсерк"
   ,"enchantment.overcharged.adrenaline": "Адреналін"
+  ,"block.overcharged.nether_chest": "Незер-скриня"
+  ,"container.overcharged.nether_chest": "Незер-скриня"
 }

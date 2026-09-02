@@ -57,6 +57,7 @@
 		"FueledFurnacePlacementMixin",
 		"FurnaceFuelMixin",
 		"FurnaceOverchargeMixin",
+		"FossilFeatureMixin",
 		"FurnaceBlockEntityTypeMixin",
 		"GoldenHelmetArmorMixin",
 		"GoldenHelmetDurabilityMixin",
