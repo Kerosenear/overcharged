@@ -19,6 +19,13 @@ final class NetherMegaRoomJoints {
 		Set<BlockPos> opening = new HashSet<>();
 		for (int lane = -1; lane <= 6; lane++) for (int depth = -2; depth <= 2; depth++) for (int y = 2; y <= 12; y++)
 			opening.add(pos(slot, rotation, lane, y, depth));
+		clearDecorations(blocks,style,opening);
+		for (int lane = 0; lane < 6; lane++) for (int depth = -2; depth <= 2; depth++) {
+			put(blocks, pos(slot, rotation, lane, 0, depth), Blocks.NETHER_BRICKS.defaultBlockState());
+			put(blocks, pos(slot, rotation, lane, 1, depth), Blocks.NETHER_BRICKS.defaultBlockState());
+		}
+	}
+	static void clearDecorations(Map<BlockPos,StructureBlockInfo> blocks,String style,Set<BlockPos> opening) {
 		if (style.equals("alley")) NetherMegaTrees.clearIntersecting(blocks, opening::contains);
 		if (style.equals("open_1")) {
 			// Tall finials/arches are complete ornaments above the rail: do not
@@ -31,11 +38,6 @@ final class NetherMegaRoomJoints {
 					group.add(p); for (Direction d : Direction.values()) if (unseen.contains(p.relative(d))) q.add(p.relative(d)); }
 				if (group.stream().anyMatch(opening::contains)) group.forEach(blocks::remove);
 			}
-		}
-		// A full-block threshold replaces slabs, rails and leftover planter bases.
-		for (int lane = 0; lane < 6; lane++) for (int depth = -2; depth <= 2; depth++) {
-			put(blocks, pos(slot, rotation, lane, 0, depth), Blocks.NETHER_BRICKS.defaultBlockState());
-			put(blocks, pos(slot, rotation, lane, 1, depth), Blocks.NETHER_BRICKS.defaultBlockState());
 		}
 	}
 	static void finish(Map<BlockPos, StructureBlockInfo> blocks, NetherMegaRooms.Slot slot, String style, Rotation rotation) {

@@ -1,4 +1,7 @@
 {
+  "block.overcharged.ancient_mud": "Древній мул",
+  "block.overcharged.nether_crystal": "Кристал Незеру",
+  "block.overcharged.nether_piston": "Поршень Незеру",
   "item.overcharged.overcharged_ender_pearl": "Перезаряджена ендер-перлина",
   "item.overcharged.elder_great_bow": "Старший великий лук",
   "item.overcharged.merchant_charter": "Торгова грамота",
@@ -66,5 +69,14 @@
   ,"effect.overcharged.on_a_brink": "На межі"
   ,"enchantment.overcharged.fallen_king": "Загиблий король"
   ,"enchantment.overcharged.berserker": "Берсерк"
-  ,"enchantment.overcharged.adrenaline": "Адреналін"
+	,"enchantment.overcharged.adrenaline": "Адреналін"
+	,"item.overcharged.blaze_fishing_rod": "Блейзова вудочка"
+	,"item.overcharged.baby_animal_bucket": "Відро з дитинчам тварини"
+	,"item.overcharged.fox_bucket": "Відро з лисеням"
+	,"item.overcharged.sheep_bucket": "Відро з ягням"
+	,"item.overcharged.pig_bucket": "Відро з поросям"
+	,"item.overcharged.wolf_bucket": "Відро з вовченям"
+	,"item.overcharged.chicken_bucket": "Відро з курчам"
+	,"item.overcharged.cow_bucket": "Відро з телям"
+	,"item.overcharged.baby_animal_bucket.named": "Відро з дитинчам: %s"
 }

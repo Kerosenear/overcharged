@@ -19,7 +19,6 @@ public class RecipeManagerMixin {
 		for (RecipeHolder<?> recipe : recipes) {
 			if (!DisabledTools.isShovelRecipe(recipe.id())
 				&& !DisabledTools.isBundleRecipe(recipe.id())
-				&& !DisabledTools.isFishingRodRecipe(recipe.id())
 				&& !CopperContent.usesCopper(recipe.value())
 				&& !"minecraft:grindstone".equals(recipe.id().toString())) {
 				filtered.add(recipe);

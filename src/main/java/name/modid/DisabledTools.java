@@ -1,10 +1,8 @@
 package name.modid;
 
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 /** Central definition of tool types intentionally removed from the game. */
 public final class DisabledTools {
@@ -36,30 +34,8 @@ public final class DisabledTools {
 		return stack.is(Items.BUNDLE);
 	}
 
-	public static boolean isFishingRod(ItemStack stack) {
-		return stack.is(Items.FISHING_ROD);
-	}
-
 	public static boolean isBundleRecipe(ResourceLocation recipeId) {
 		return recipeId.getNamespace().equals("minecraft") && recipeId.getPath().equals("bundle");
 	}
 
-	public static boolean isFishingRodRecipe(ResourceLocation recipeId) {
-		return recipeId.getNamespace().equals("minecraft") && recipeId.getPath().equals("fishing_rod");
-	}
-
-	public static boolean isFishingEnchantmentBook(ItemStack stack) {
-		if (!stack.is(Items.ENCHANTED_BOOK)) {
-			return false;
-		}
-		ItemEnchantments enchantments = stack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
-		return enchantments.keySet().stream().anyMatch(DisabledTools::isFishingEnchantment);
-	}
-
-	public static boolean isFishingEnchantment(net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
-		return enchantment.unwrapKey()
-			.map(key -> key.location().getNamespace().equals("minecraft")
-				&& (key.location().getPath().equals("luck_of_the_sea") || key.location().getPath().equals("lure")))
-			.orElse(false);
-	}
 }

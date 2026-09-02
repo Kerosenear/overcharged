@@ -79,13 +79,21 @@
     "rooms": {
       "chance": 0.05,
       "additional_chance": 0.05,
-      "dead_end_chance": 0.50
+      "dead_end_chance": 0.50,
+      "tower_chance": 0.10,
+      "solid_small_chance": 0.20,
+      "floor_two_tower_chance": 0.50
     },
     "decor": {
       "old_city_bridge_chance": 0.30,
       "old_city_bridge_weights": {"thick_columns": 1.0, "colonnade": 1.0, "benches": 1.0},
       "old_city_peak_chance": 0.20,
-      "colonnade_column_weights": [20.0, 18.0, 17.0, 16.0, 15.0, 14.0]
+      "colonnade_column_weights": [20.0, 18.0, 17.0, 16.0, 15.0, 14.0],
+      "crystal_towers": {
+        "enabled": true,
+        "spacing_blocks": 500,
+        "minimum_distance_blocks": 400
+      }
     },
     "cracks": {
       "enabled": true,

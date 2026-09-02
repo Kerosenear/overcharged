@@ -87,16 +87,30 @@ public final class NetherMegaLoot {
 			for (int i = 0; i < slots.size(); i++) if ((assembly.rooms() & 1 << i) != 0) {
 				var slot = slots.get(i); Set<BlockPos> area = new HashSet<>();
 				for (int dx = 0; dx < 17; dx++) for (int dz = 0; dz < 17; dz++) area.add(NetherMegaStructure.rotateCellOrigin(new BlockPos(slot.x()+dx,0,slot.z()+dz),rotation));
-				rooms.put(i,area); for (int n = roomCount(seed,x,z,i,settings); n > 0; n--) tickets.add(i);
+				// Keep exclusive rooms in the scope map so ordinary module tickets
+				// cannot sneak into them; they receive no room-specific tickets.
+				rooms.put(i,area);
+				if ((assembly.towerRooms() & 1 << i) == 0)
+					for (int n = roomCount(seed,x,z,i,settings); n > 0; n--) tickets.add(i);
 			}
 		}
 		if (!tickets.isEmpty()) {
 			var geometry = assembly == null ? layout(tile,loader) : NetherMegaAssembly.template(loader,assembly);
 			List<Chest> spots = spots(geometry,spotSeed,tile.low() == null ? 2 : 14);
+			Map<Integer,List<Chest>> rooftops=new HashMap<>();
+			if (assembly!=null && assembly.roomVariants()!=0) {
+				var highSpots=spots(geometry,spotSeed,Integer.MAX_VALUE);
+				for (var room : rooms.entrySet()) if (assembly.roomVariant(room.getKey())!=0) {
+					// Never fall back to a chest downstairs if erosion removed the roof.
+					var candidates=highSpots.stream().filter(c -> c.pos.getY()>=NetherMegaRoomTowers.TOP_WALK_Y-1 && room.getValue().contains(c.pos.atY(0))).toList();
+					int top=candidates.stream().mapToInt(c -> c.pos.getY()).max().orElse(Integer.MAX_VALUE);
+					rooftops.put(room.getKey(),candidates.stream().filter(c -> c.pos.getY()==top).toList());
+				}
+			}
 			Collections.shuffle(tickets,new Random(spotSeed));
 			for (int scope : tickets) {
 				if (chosen.size() >= 2) break;
-				for (var c : spots) {
+				for (var c : rooftops.getOrDefault(scope,spots)) {
 					boolean inScope = scope < 0 ? rooms.values().stream().noneMatch(area -> area.contains(c.pos.atY(0))) : rooms.get(scope).contains(c.pos.atY(0));
 					if (!inScope || chosen.stream().anyMatch(other -> other.pos.distManhattan(c.pos) < 3)) continue;
 					chosen.add(c); break;

@@ -65,7 +65,7 @@ def localMinecraftRuntime = file("tools").listFiles()?.find {
 
 if (localMinecraftRuntime != null) {
 	tasks.withType(JavaExec).configureEach {
-		if (name in ["runClient", "runServer", "worldGenerationChecks"]) {
+		if (name in ["runClient", "runServer", "worldGenerationChecks", "cloudChecks", "cloudGpuChecks"]) {
 			executable = new File(localMinecraftRuntime, "bin/java.exe").absolutePath
 		}
 	}
@@ -84,6 +84,14 @@ java {
 // Runs against Minecraft's real NBT loader and rotation code, without launching
 // a client or changing a saved world. No additional test-library dependency.
 sourceSets {
+	cloudGpuCheck {
+		compileClasspath += sourceSets.client.output + sourceSets.client.compileClasspath
+		runtimeClasspath += sourceSets.client.runtimeClasspath
+	}
+	cloudCheck {
+		compileClasspath += sourceSets.client.output
+		runtimeClasspath += sourceSets.client.output
+	}
 	worldgenCheck {
 		compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
 		runtimeClasspath += sourceSets.main.runtimeClasspath
@@ -100,6 +108,20 @@ tasks.register('worldGenerationChecks', JavaExec) {
 
 tasks.named('check') {
 	dependsOn worldGenerationChecks
+	dependsOn 'cloudChecks'
+}
+
+tasks.register('cloudChecks', JavaExec) {
+	dependsOn cloudCheckClasses
+	classpath = sourceSets.cloudCheck.runtimeClasspath
+	mainClass = 'name.modid.client.clouds.CloudChecks'
+}
+
+// Opt-in OpenGL checks: an invisible GLFW window, independent of an open Minecraft session.
+tasks.register('cloudGpuChecks', JavaExec) {
+	dependsOn cloudGpuCheckClasses
+	classpath = sourceSets.cloudGpuCheck.runtimeClasspath
+	mainClass = 'name.modid.client.clouds.CloudGpuChecks'
 }
 
 jar {

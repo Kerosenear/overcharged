@@ -55,8 +55,8 @@ final class NetherMegaArchitecture {
 		MapPlanner(long seed, Settings settings, NetherMegaPlanner owner) { this.seed = seed; this.settings = settings; this.owner = owner; }
 
 		synchronized Spec assign(int cellX, int cellZ, NetherMegaPlanner.Tile tile) {
-			if (!settings.enabled || !eligible(tile)) return null;
-			Assignment a = assignmentAt(cellX, cellZ);
+			if (!settings.enabled || !architected(tile)) return null;
+			Assignment a = assignmentFor(cellX,cellZ,tile);
 			if (a == null) throw new IllegalStateException("Eligible architecture module was not zoned at " + cellX + "," + cellZ);
 			var profile = owner.profile(tile);
 			String set = profile.architectureSet().orElse(a.set);
@@ -74,18 +74,31 @@ final class NetherMegaArchitecture {
 				if (ruinedAt(cellX + d.getStepX(), cellZ + d.getStepZ())) ruinedNeighbours |= 1 << i;
 			}
 			return new Spec(set, columns ? "columns_1" : ordinaryVariant, module, tile.mask(), a.root.x, a.root.z,
-				tile.biome(), a.window, cellX, cellZ, decoration, a.ruined, moduleRuined, ruinLevel, ruinSeed, ruinedNeighbours, "");
+				tile.biome(), a.window, cellX, cellZ, decoration, a.ruined, moduleRuined, ruinLevel, ruinSeed, ruinedNeighbours, "",tile.low());
+		}
+
+		/** Stairs inherit the upper-floor zone, never the zone before their low end.
+		 * If an all-platform upper component has no ordinary architecture identity,
+		 * give only the stair a deterministic fallback identity. */
+		private Assignment assignmentFor(int cellX,int cellZ,NetherMegaPlanner.Tile tile) {
+			if(tile.low()==null) return assignmentAt(cellX,cellZ);
+			Assignment upper=assignmentAt(cellX-tile.low().getStepX(),cellZ-tile.low().getStepZ());
+			if(upper!=null) return upper;
+			Pos root=new Pos(cellX,cellZ); Random random=new Random(NetherMegaStructure.mix(seed^0x5354414952415243L,cellX,cellZ));
+			return new Assignment(choose(new ArrayList<>(settings.weights.entrySet()),random.nextDouble()),random.nextInt(9),root,false);
 		}
 
 		private boolean ruinedAt(int cellX, int cellZ) {
-			var tile = owner.tile(cellX, cellZ); if (!eligible(tile)) return false;
-			Assignment assignment = assignmentAt(cellX, cellZ);
+			var tile = owner.tile(cellX, cellZ); if (!architected(tile)) return false;
+			Assignment assignment = assignmentFor(cellX,cellZ,tile);
 			return assignment != null && assignment.ruined
 				&& unit(NetherMegaStructure.mix(seed ^ 0x5255494E4D4F4455L, cellX, cellZ)) < settings.ruinedModuleChance;
 		}
 
 		synchronized NetherMegaPlanner.Cell zone(int cellX, int cellZ) {
-			Assignment a = settings.enabled ? assignmentAt(cellX, cellZ) : null;
+			var tile=owner.tile(cellX,cellZ);
+			Assignment a = !settings.enabled || tile==null ? null : tile.low()!=null && architected(tile)
+				? assignmentFor(cellX,cellZ,tile) : assignmentAt(cellX,cellZ);
 			return a == null ? null : new NetherMegaPlanner.Cell(a.root.x, a.root.z);
 		}
 
@@ -243,6 +256,7 @@ final class NetherMegaArchitecture {
 	}
 
 	private static boolean eligible(NetherMegaPlanner.Tile tile) { return tile != null && !tile.platform() && tile.low() == null && !tile.biome().equals("old_city"); }
+	private static boolean architected(NetherMegaPlanner.Tile tile) { return tile != null && !tile.platform() && !tile.biome().equals("old_city"); }
 	private static double unit(long bits) { return (bits >>> 11) * 0x1.0p-53; }
 	private static String choose(List<Map.Entry<String, Double>> choices, double roll) {
 		double total = choices.stream().mapToDouble(Map.Entry::getValue).sum(), target = roll * total;
@@ -252,33 +266,37 @@ final class NetherMegaArchitecture {
 
 	record Spec(String set, String variant, String module, int mask, int districtX, int districtZ, String biome,
 		int window, int cellX, int cellZ, long decorationSeed, boolean zoneRuined, boolean ruined, double ruinLevel,
-		long ruinSeed, int ruinedNeighbours, String foundation) {
+		long ruinSeed, int ruinedNeighbours, String foundation, Direction stairLow) {
+		Spec(String set,String variant,String module,int mask,int districtX,int districtZ,String biome,int window,int cellX,int cellZ,long decorationSeed,
+			boolean zoneRuined,boolean ruined,double ruinLevel,long ruinSeed,int ruinedNeighbours,String foundation) {
+			this(set,variant,module,mask,districtX,districtZ,biome,window,cellX,cellZ,decorationSeed,zoneRuined,ruined,ruinLevel,ruinSeed,ruinedNeighbours,foundation,null);
+		}
 		Spec(String set, String variant, String module, int mask, int districtX, int districtZ, String biome,
 			int window, int cellX, int cellZ, long decorationSeed) {
 			this(set, variant, module, mask, districtX, districtZ, biome, window, cellX, cellZ, decorationSeed,
-				false, false, 0, 0, 0, "");
+				false, false, 0, 0, 0, "",null);
 		}
 		Spec(String set, String variant, String module, int mask, int districtX, int districtZ, String biome,
 			int window, int cellX, int cellZ, long decorationSeed, boolean zoneRuined, boolean ruined, double ruinLevel, long ruinSeed) {
 			this(set, variant, module, mask, districtX, districtZ, biome, window, cellX, cellZ, decorationSeed,
-				zoneRuined, ruined, ruinLevel, ruinSeed, 0, "");
+				zoneRuined, ruined, ruinLevel, ruinSeed, 0, "",null);
 		}
 		Spec(String set, String variant, String module, int mask, int districtX, int districtZ, String biome, int window) {
 			this(set, variant, module, mask, districtX, districtZ, biome, window, districtX, districtZ,
-				NetherMegaStructure.mix(0x4152434853504543L, districtX, districtZ), false, false, 0, 0, 0, "");
+				NetherMegaStructure.mix(0x4152434853504543L, districtX, districtZ), false, false, 0, 0, 0, "",null);
 		}
-		ResourceLocation template() { return ResourceLocation.fromNamespaceAndPath(Overcharged.MOD_ID, "nether_megastructure/architecture/" + module + "/" + variant); }
+		ResourceLocation template() { return ResourceLocation.fromNamespaceAndPath(Overcharged.MOD_ID, "nether_megastructure/architecture/" + (module.equals("stairs_small") ? "stairs" : module) + "/" + variant); }
 		Spec withFoundation(ResourceLocation id) {
 			return new Spec(set, variant, module, mask, districtX, districtZ, biome, window, cellX, cellZ, decorationSeed,
-				zoneRuined, ruined, ruinLevel, ruinSeed, ruinedNeighbours, id == null ? "" : id.getPath());
+				zoneRuined, ruined, ruinLevel, ruinSeed, ruinedNeighbours, id == null ? "" : id.getPath(),stairLow);
 		}
 		CompoundTag save() {
-			CompoundTag tag = new CompoundTag(); tag.putInt("Version", 4); tag.putString("Set", set); tag.putString("Variant", variant);
+			CompoundTag tag = new CompoundTag(); tag.putInt("Version", 5); tag.putString("Set", set); tag.putString("Variant", variant);
 			tag.putString("Module", module); tag.putInt("Mask", mask); tag.putInt("DistrictX", districtX); tag.putInt("DistrictZ", districtZ);
 			tag.putString("Biome", biome); tag.putInt("Window", window); tag.putInt("CellX", cellX); tag.putInt("CellZ", cellZ);
 			tag.putLong("DecorationSeed", decorationSeed); tag.putBoolean("ZoneRuined", zoneRuined); tag.putBoolean("Ruined", ruined);
 			tag.putDouble("RuinLevel", ruinLevel); tag.putLong("RuinSeed", ruinSeed); tag.putInt("RuinedNeighbours", ruinedNeighbours);
-			if (!foundation.isEmpty()) tag.putString("Foundation", foundation); return tag;
+			if (!foundation.isEmpty()) tag.putString("Foundation", foundation); if(stairLow!=null) tag.putString("StairLow",stairLow.getName()); return tag;
 		}
 		static Spec load(CompoundTag tag) {
 			int dx = tag.getInt("DistrictX"), dz = tag.getInt("DistrictZ");
@@ -287,7 +305,7 @@ final class NetherMegaArchitecture {
 				tag.contains("CellZ") ? tag.getInt("CellZ") : dz, tag.contains("DecorationSeed") ? tag.getLong("DecorationSeed")
 					: NetherMegaStructure.mix(0x4152434853504543L, dx, dz), tag.getBoolean("ZoneRuined"), tag.getBoolean("Ruined"),
 				tag.contains("RuinLevel") ? tag.getDouble("RuinLevel") : 0, tag.getLong("RuinSeed"), tag.getInt("RuinedNeighbours"),
-				tag.contains("Foundation") ? tag.getString("Foundation") : "");
+				tag.contains("Foundation") ? tag.getString("Foundation") : "",tag.contains("StairLow") ? Direction.byName(tag.getString("StairLow")) : null);
 		}
 	}
 	private record Pos(int x, int z) { Pos neighbour(Direction d) { return new Pos(x + d.getStepX(), z + d.getStepZ()); } }

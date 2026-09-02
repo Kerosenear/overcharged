@@ -112,7 +112,7 @@ public final class NetherMegaStructure extends Structure {
 			var tile = planner.tile(tx,tz); if (tile == null || !tile.platform()) continue;
 			var foundation = planner.foundation(tx,tz);
 			if (foundation == null || !foundation.template().equals(NetherMegaSolids.FULL) || foundation.solidMask() <= 0 || (foundation.solidMask() & 1 << side) != 0) continue;
-			var spec = new NetherMegaSupports.Spec(tile.mask(),tile.low(),tile.floorY(),true,foundation.solidMask(),false);
+			var spec = new NetherMegaSupports.Spec(tile.mask(),tile.low(),tile.floorY(),true,foundation.solidMask(),false).withPattern(planner.solidPattern(tx,tz));
 			builder.addPiece(NetherMegaPiece.solidFacade(templateManager,new BlockPos(sectorBlockX+(side == 1 ? 0 : lane*48),0,sectorBlockZ+(side == 1 ? lane*48 : 0)),spec,side,cracks));
 		}
 		if (isEmptySector(worldSeed,sectorX,sectorZ,config.layout())) return builder.build();
@@ -141,13 +141,15 @@ public final class NetherMegaStructure extends Structure {
 					support = planner.roomFoundation(sectorX * 3 + tileX, sectorZ * 3 + tileZ);
 				if (architecture != null) architecture = architecture.withFoundation(support == null ? null : support.template());
 				var decorations = NetherMegaDecor.placements(worldSeed, planner, sectorX * 3 + tileX, sectorZ * 3 + tileZ, tile, architecture, config.decor());
-				var assembly = architecture == null ? null : NetherMegaAssembly.spec(architecture, config.rooms(), decorations);
+				var assembly = architecture == null ? null : NetherMegaAssembly.spec(architecture, config.rooms(), decorations,y);
+				if (assembly != null && assembly.rooms() != 0)
+					assembly = assembly.withTowerRooms(planner.crystalTowerRooms(sectorX * 3 + tileX, sectorZ * 3 + tileZ));
 				if (support != null) {
 					builder.addPiece(new NetherMegaPiece(templateManager, support.template(),
 						new BlockPos(sectorBlockX + tileX * SUBSECTOR_SIZE, 0, sectorBlockZ + tileZ * SUBSECTOR_SIZE),
 						tile.narrow() ? NetherMegaSupports.Spec.narrow(tile.mask(), y) : new NetherMegaSupports.Spec(tile.mask(), tile.low(), y, tile.platform(), support.solidMask(), false,
 							planner.profile(tile).foundations(config).densePillars7() && support.template().equals(NetherMegaPlanner.base("pillars_7/pillars_7")),
-							planner.profile(tile).foundations(config).densePillars3() && support.template().equals(NetherMegaPlanner.base("pillars_3/pillars_3"))), cracks).withFoundationAssembly(templateManager, assembly));
+							planner.profile(tile).foundations(config).densePillars3() && support.template().equals(NetherMegaPlanner.base("pillars_3/pillars_3"))).withPattern(planner.solidPattern(sectorX*3+tileX,sectorZ*3+tileZ)), cracks).withFoundationAssembly(templateManager, assembly));
 				}
 				if (architecture != null) {
 					builder.addPiece(NetherMegaPiece.assembled(templateManager, templateId,

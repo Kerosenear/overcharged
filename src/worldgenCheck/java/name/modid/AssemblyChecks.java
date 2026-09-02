@@ -23,11 +23,23 @@ final class AssemblyChecks {
 			var a = new NetherMegaArchitecture.Spec(set, set, module, mask, 0, 0, "default", 0);
 			var slots = NetherMegaRooms.slots(module); if (slots.isEmpty()) continue;
 			Rotation rotation = NetherMegaStructure.rotationForMask(mask, null);
+			Set<BlockPos> originalFloor = new HashSet<>();
+			ArchitectureChecks.blocks(NetherMegaAssembly.template(AssemblyChecks::template, new NetherMegaAssembly.Spec(a, 0, List.of())))
+				.keySet().stream().filter(p -> p.getY() == 0).forEach(originalFloor::add);
 			for (int selected = 1; selected < 1 << slots.size(); selected++) {
 				var spec = new NetherMegaAssembly.Spec(a, selected, List.of());
 				expect(spec.equals(NetherMegaAssembly.Spec.load(spec.save())), "room/assembly save roundtrip");
 				var result = NetherMegaAssembly.template(AssemblyChecks::template, spec);
 				var blocks = ArchitectureChecks.blocks(result);
+				Set<BlockPos> allowedFloor = new HashSet<>(originalFloor);
+				for (int i = 0; i < slots.size(); i++) if ((selected & 1 << i) != 0) {
+					var slot = slots.get(i);
+					for (int x = slot.x(); x < slot.x() + 17; x++) for (int z = slot.z(); z < slot.z() + 17; z++)
+						allowedFloor.add(NetherMegaStructure.rotateCellOrigin(new BlockPos(x, 0, z), rotation));
+					for (int lane = 0; lane < 6; lane++) for (int depth = -2; depth <= 2; depth++)
+						allowedFloor.add(NetherMegaStructure.rotateCellOrigin(slot.door(lane, 0, depth), rotation));
+				}
+				expect(blocks.keySet().stream().filter(p -> p.getY() == 0).allMatch(allowedFloor::contains), "ordinary room added a 19x19 floor skirt: " + set + "/" + module + "/" + selected);
 				if (set.equals("alley")) {
 					var trees = NetherMegaTrees.groups(NetherMegaSupports.solidBlocks(result));
 					for (var b : NetherMegaSupports.solidBlocks(result)) if (b.state().is(Blocks.NETHER_WART_BLOCK))

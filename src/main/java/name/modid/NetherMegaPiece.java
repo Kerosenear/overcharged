@@ -42,6 +42,7 @@ public final class NetherMegaPiece extends TemplateStructurePiece {
 	private NetherMegaLoot.Spec loot;
 	private NetherMegaRemnants.Spec remnant;
 	private boolean expandedSolidOrigin;
+	private int solidOriginPadding;
 	private NetherMegaSupports.Spec solidFacade;
 	private int solidFacadeSide;
 	static NetherMegaPiece solidFacade(StructureTemplateManager manager, BlockPos origin,
@@ -54,6 +55,7 @@ public final class NetherMegaPiece extends TemplateStructurePiece {
 	}
 	private void installSolidFacade(StructureTemplateManager manager) {
 		this.template = NetherMegaSolids.overflow(NetherMegaSupports.template(manager,NetherMegaSolids.FULL,solidFacade),solidFacadeSide);
+		this.placeSettings.addProcessor(new NetherMegaFacadeProtection(0,solidFacade.floorY(),solidFacade.solidMask(),true));
 		this.boundingBox = this.template.getBoundingBox(this.placeSettings,this.templatePosition);
 	}
 	static NetherMegaPiece loot(StructureTemplateManager manager, ResourceLocation layout, BlockPos cell, NetherMegaLoot.Spec spec) {
@@ -81,7 +83,8 @@ public final class NetherMegaPiece extends TemplateStructurePiece {
 		return this;
 	}
 	private void installFoundationAssembly(StructureTemplateManager manager) {
-		this.template = NetherMegaFoundationGeometry.template(this.template, manager.getOrCreate(makeTemplateLocation()), foundationAssembly, support.floorY());
+		this.template = NetherMegaFoundationGeometry.template(this.template, manager.getOrCreate(makeTemplateLocation()), foundationAssembly, support.floorY(),
+			foundationAssembly.solidRooms()==0 ? null : manager.getOrCreate(NetherMegaFoundationGeometry.SMALL));
 		this.boundingBox = this.template.getBoundingBox(this.placeSettings, this.templatePosition);
 	}
 
@@ -168,6 +171,7 @@ public final class NetherMegaPiece extends TemplateStructurePiece {
 		this.rotation = rotationFromTag(tag);
 		this.support = tag.contains(SUPPORT_TAG, 10) ? NetherMegaSupports.Spec.load(tag.getCompound(SUPPORT_TAG)) : null;
 		this.expandedSolidOrigin = tag.getBoolean("MegaExpandedSolidOrigin");
+		this.solidOriginPadding = tag.contains("MegaSolidPadding") ? tag.getInt("MegaSolidPadding") : expandedSolidOrigin ? 1 : 0;
 		this.cracks = tag.contains(CRACKS_TAG, 10) ? NetherMegaCracks.load(tag.getCompound(CRACKS_TAG)) : null;
 		this.narrowMask = tag.getInt("MegaNarrowMask");
 		this.architecture = tag.contains("MegaArchitecture", 10) ? NetherMegaArchitecture.Spec.load(tag.getCompound("MegaArchitecture")) : null;
@@ -222,9 +226,11 @@ public final class NetherMegaPiece extends TemplateStructurePiece {
 
 	private void installSupports(StructureTemplateManager manager, ResourceLocation id) {
 		this.template = NetherMegaSupports.template(manager, id, support);
-		if (id.equals(NetherMegaSolids.FULL) && template.getSize().getX() == 50 && !expandedSolidOrigin) {
-			this.templatePosition = this.templatePosition.offset(-1,0,-1);
-			this.expandedSolidOrigin = true;
+		if (id.equals(NetherMegaSolids.FULL) && template.getSize().getX() > 48) {
+			int padding=(template.getSize().getX()-48)/2;
+			this.templatePosition = this.templatePosition.offset(solidOriginPadding-padding,0,solidOriginPadding-padding);
+			this.solidOriginPadding=padding; this.expandedSolidOrigin = true;
+			this.placeSettings.addProcessor(new NetherMegaFacadeProtection(padding,support.floorY(),support.solidMask(),false));
 		}
 		this.boundingBox = this.template.getBoundingBox(this.placeSettings, this.templatePosition);
 	}
@@ -256,6 +262,7 @@ public final class NetherMegaPiece extends TemplateStructurePiece {
 		tag.putInt(ROTATION_TAG, rotation.ordinal());
 		if (support != null) tag.put(SUPPORT_TAG, support.save());
 		if (expandedSolidOrigin) tag.putBoolean("MegaExpandedSolidOrigin",true);
+		if (solidOriginPadding>0) tag.putInt("MegaSolidPadding",solidOriginPadding);
 		if (solidFacade != null) { var facadeTag = solidFacade.save(); facadeTag.putInt("Side",solidFacadeSide); tag.put("MegaSolidFacade",facadeTag); }
 		if (cracks != null) tag.put(CRACKS_TAG, cracks.save());
 		if (narrowMask != 0) tag.putInt("MegaNarrowMask", narrowMask);

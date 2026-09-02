@@ -1,0 +1,9 @@
+{
+  "parent":"minecraft:block/block",
+  "textures":{"particle":"overcharged:block/nether_piston_side","side":"overcharged:block/nether_piston_side","bottom":"overcharged:block/nether_piston_bottom","inner":"overcharged:block/nether_piston_inner"},
+  "elements":[{"from":[0,0,0],"to":[16,12,16],"faces":{
+    "up":{"texture":"#inner"},"down":{"texture":"#bottom","cullface":"down"},
+    "north":{"uv":[0,4,16,16],"texture":"#side"},"south":{"uv":[0,4,16,16],"texture":"#side"},
+    "west":{"uv":[0,4,16,16],"texture":"#side"},"east":{"uv":[0,4,16,16],"texture":"#side"}
+  }}]
+}

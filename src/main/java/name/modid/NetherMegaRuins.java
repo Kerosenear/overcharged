@@ -142,7 +142,7 @@ final class NetherMegaRuins {
 	 * and narrow layouts already have their rotation baked into a 48-square cell. */
 	static BlockPos cellPosition(BlockPos source, NetherMegaArchitecture.Spec spec, Layer layer) {
 		if (layer != Layer.LAYOUT || spec.module().endsWith("_extra_small")) return source;
-		Rotation rotation = NetherMegaStructure.rotationForMask(spec.mask(), null);
+		Rotation rotation = NetherMegaStructure.rotationForMask(spec.mask(),spec.stairLow());
 		ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Overcharged.MOD_ID,
 			"nether_megastructure/layout/" + spec.module());
 		BlockPos origin = NetherMegaStructure.placementFor(id, rotation, 0, 0, 0);

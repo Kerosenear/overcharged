@@ -1,0 +1,4 @@
+{
+  "parent":"minecraft:block/cube_bottom_top",
+  "textures":{"top":"overcharged:block/nether_piston_top","bottom":"overcharged:block/nether_piston_bottom","side":"overcharged:block/nether_piston_side"}
+}

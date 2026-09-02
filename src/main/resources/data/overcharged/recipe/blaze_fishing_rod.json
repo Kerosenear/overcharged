@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "#": { "item": "minecraft:blaze_rod" },
+    "X": { "item": "minecraft:string" }
+  },
+  "pattern": [
+    "  #",
+    " #X",
+    "# X"
+  ],
+  "result": { "count": 1, "id": "overcharged:blaze_fishing_rod" },
+  "show_notification": true
+}

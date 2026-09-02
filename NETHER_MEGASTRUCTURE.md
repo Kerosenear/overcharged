@@ -13,6 +13,100 @@ Architecture and context-aware decor remain distinct logical layers. Fresh
 architecture-bearing modules compose those layers before erosion; closed-zone
 doorways and rooms participate in the same assembly. Old-city decor stays separate.
 
+## Room towers and foundation variants (2026-08-31)
+
+Every selected room in the six room-capable architecture sets independently has
+a 10% chance (50% on floor 2) to use `architecture/room/tower_1` or `tower_2`, equally weighted.
+This overrides only that room's design, not the surrounding architecture zone.
+Both authored 17×48×17 templates retain their piston. The template starts two
+blocks above the layout origin, on a 17×17 floor: the ordinary room's 19×19
+wall perimeter is NOT added. Only narrow connecting thresholds extend outside it.
+The planner detects adjacent six-wide layout walks and evaluates all four tower
+rotations. The supplied dead-end reference defines a four-wide shifted entrance,
+three-block headroom and a widened, two-deep vestibule joining the old inner
+corridor. The authored entrance is preferentially turned toward the primary walk;
+secondary connections use stair-safe minimum-cut routes when needed. The low
+decorative soffit can be removed, but walking stairs (including bottom/double
+slabs), block entities and the piston pedestal are protected. This may produce a
+new door or multiple connected doors, not necessarily the authored south entrance.
+Unused short authored entrances are sealed. Exterior doorways/roof transitions
+stay outside the tower; their six-wide bays align with the module's facade.
+Tower connections use doorway variant 2: its four-wide opening fits the
+four-wide entrance without cutting a jamb (variant 1 is only two-wide).
+Alley trees and intersecting open_1 ornaments are handled as complete objects,
+before either tower is composed, including modules containing two rooms.
+Ordinary rooms also receive only a 17×17 procedural floor plus their connecting
+thresholds, not an extra 19×19 plinth. Their authored 19×19 NBT walls, windows and
+ornaments are retained; there is no separate procedural perimeter wall to remove.
+Room loot uses the upper terrace (local Y=48), retaining the existing loot odds,
+wall-side placement and two-chest-per-module limit. If erosion removes all safe
+upper positions, it does not move the chest downstairs.
+
+`planning.rooms.tower_chance` defaults to `0.10`,
+`planning.rooms.floor_two_tower_chance` to `0.50`, and
+`planning.rooms.solid_small_chance` to `0.20`. Every tower room gets the new
+17×47×17 `base/solid_small`; ordinary rooms use it 20% of the time, otherwise
+keeping the biome's pillar family. The room foundation reaches the existing
+ground baseline, including floor 2. Tower rooms do not host crystal-tower decor.
+Assembly NBT version 3 saves `RoomVariants` (two bits per slot) and `SolidRooms`.
+The older `TowerRooms` field still means exclusive **crystal** decor rooms.
+Missing fields in old saves default to ordinary room designs/foundations.
+
+Platform solid foundations choose `solid_pattern_1` or `solid_pattern_2` with
+equal probability, deterministically per connected same-floor platform cluster;
+all its members and exposed faces share the choice across sector/region boundaries.
+Pillars_6 substitutions do not split the cluster used for pattern selection.
+Pattern 2's opposite authored orientation is normalized by a 180-degree turn,
+including block states, before the face rotation.
+Both cut only one block into the 48-square core. Pattern 1 protrudes
+one block; the three-block-thick pattern 2 protrudes two. Shared solid faces stay
+closed. Both patterns are raised two blocks without moving the core or bedrock
+baseline. Their topmost blocks inside the 48×48 platform footprint are omitted.
+A facade-only placement processor lets the remaining relief replace only air or
+lava, preserving existing layouts, architecture, decor and other solid objects.
+The receiving-sector overflow uses the same low placement priority.
+Expanded piece bounds and receiving-sector overflow strips handle either
+width. `SolidPattern` and `MegaSolidPadding` preserve the variant and origin on
+reload; old pieces retain pattern 1 and their original offset.
+
+Automated geometry/statistics/regression checks, without launching a game client:
+
+```powershell
+.\gradlew.bat assemble worldGenerationChecks --args=room-expansion
+```
+
+Checks cover 432 tower/style/slot/rotation cases, roof-only loot, both foundation
+heights, both patterns with all connected-neighbor masks, chunk clipping, saved
+choices, connected-cluster consistency and probability distributions. The fixture
+`src/worldgenCheck/resources/references/tower_dead_end.nbt` preserves the supplied
+reference unchanged; checks compare its 5,202 low-level voxel positions across
+six architecture sets (ignoring random cracked-brick substitutions). Ordinary room
+checks reject added floor outside the 17×17 pads and connecting thresholds.
+Private test copies substitute a beacon
+for the custom piston block because these checks do not initialize Fabric's block
+registry; the source NBT and in-game block remain unchanged. Generated piston
+NBT clears the author's `FiredAt` clock instead of importing another world's cooldown.
+New generation rules do not rebuild already generated terrain.
+
+## Ancient mud
+
+`overcharged:ancient_mud` replaces nether-brick/cracked-nether-brick blocks in the
+original layout footprint of `pipes` assemblies. This runs after architecture
+composition and before shared erosion; it does not paint foundations or unrelated
+architecture. The supplied 16×16 texture is used unchanged on all cube faces.
+The block appears in the creative tab, drops itself and is shovel-mineable.
+
+Ground input acceleration is multiplied by 2 while touching ancient mud; its
+friction remains the ordinary floor value 0.6. This doubles steady running speed
+without ice's prolonged coasting. There is no passive push, stored speed modifier,
+or acceleration bonus in water, lava or flight. The common LivingEntity mixin
+runs on client and server. `AncientMud.SPEED` and `FRICTION` hold the tuning values.
+Headless checks verify the motion recurrence, braking and actual pipe-floor
+replacement for all 15 masks, plus non-pipes exclusion and facade collision
+priority. Geometry-only checks substitute packed mud because Fabric's custom
+block registry is not initialized there; a separate headless Fabric startup
+validates registration and mixin loading.
+
 ## Module connection contract
 
 Each module occupies one 48 x 48 cell; a sector contains 3 x 3 cells (9 x 9
@@ -280,12 +374,14 @@ profiles and architecture zones are described below.
 
 ## Architecture zones and window slots
 
-Each occupied non-platform, non-stair module receives a formal
+Each occupied non-platform module receives a formal
 `MegaArchitecture` assignment. Zones are partitioned from the actual reciprocal
 corridor graph, not rectangular coordinates. A zone randomly targets the equivalent
 of **3..5 sectors**: with the default 6.666 modules per sector that is approximately
-20, 27 or 33 architecture-bearing modules. Platforms, stairs and every `old_city`
-module receive no regular architecture. Extra-small pathway modules receive a
+20, 27 or 33 ordinary architecture-bearing modules. Platforms and every `old_city`
+module receive no regular architecture. A stair receives the identity of the
+upper-floor zone and the matching dedicated stair design; it never inherits the
+zone approaching its low end. Extra-small pathway modules receive a
 formal assignment but currently no visible asset; ineligible modules can be neutral connecting
 nodes between eligible modules. Empty gaps are never crossed, so an isolated
 connected component smaller than the target remains a deliberately smaller zone.
@@ -297,11 +393,13 @@ set lacks that module's NBT.
 
 Assets resolve to
 `nether_megastructure/architecture/<layout_module>/<set>.nbt`, for example
-`architecture/bridge_small/closed_2.nbt`. Registered sets are open_1, open_2,
+`architecture/bridge_small/closed_2.nbt`. Stairs use the special shared path
+`architecture/stairs/<set>.nbt`, while their layout identity remains
+`stairs_small`. Registered sets are open_1, open_2,
 closed_1, closed_2, ribcage and alley, with equal default weights. A missing
 asset places nothing: **no fallback and no change of district identity**.
-All six sets now contain all five eligible small module shapes: 30 templates
-plus the special bridge columns_1 template. All 31 supplied NBTs are used.
+All six sets now contain all five ordinary small module shapes plus stairs: 36
+templates plus the special bridge columns_1 template. All 37 supplied NBTs are used.
 Pathways retains a formal set, but currently has no extra-small architecture;
 adding that geometry requires an appropriate adapter, not stretching wide walls.
 
@@ -379,6 +477,15 @@ and ribcage entrance posts are restored without filling their decorative rail ga
 T and cross prototypes already align.
 Source architecture NBT is never edited.
 
+The six `architecture/stairs` templates are centered around layout lanes 21..26.
+Their position and directional block states use the saved low-end direction, so
+the rising profile follows north, east, south or west together with `stairs_small`.
+The authored material may replace the brick walking surface (for example alley's
+wood), but the two-block headroom and both connection mouths remain open. A closed
+doorway at the high mouth is raised by the same 12 blocks when that mouth really
+is an architecture/biome boundary. `StairLow` is stored in the assembly spec so
+reloads and the derived-geometry cache retain the exact orientation.
+
 For `alley`, connected authored `nether_wart_block` canopies are treated as
 individual small trees. Each tree independently has a 50% chance to receive
 exactly one additional wart block in a randomly selected free position touching
@@ -390,14 +497,16 @@ module; source NBT remains unchanged.
 `NetherMegaWindows` registers eight authored designs `window_1`..`window_8`
 and `window_none`. Each zone instance chooses one of the nine with **1/9**
 probability. Different closed_1 zones choose independently and may coincidentally
-match. All its bridges, corners, dead ends and both junction types use that choice.
+match. All its bridges, corners, dead ends, both junction types and stairs use that choice.
 
 The current source is `bridge_small/closed_1.nbt`: wall X=0/7, eight six-block
 bays Z=0..5 through 42..47. Each design occupies Y=2..7. The 16 receiving slots
 are `west_1`..`west_8` and `east_1`..`east_8`; each bay receives the chosen
 design, including its original air, fences, slabs, walls and stair directions.
 The ninth choice fills these boxes with Nether bricks (a wall, not an open hole).
-The bridge remains the design library for all shapes. The fitted facade registry
+The bridge remains the design library for all shapes. On stairs, each window
+column follows the exact stepped wall profile, including both seven-block
+landings, instead of remaining at a fixed Y. The fitted facade registry
 contains 16 bridge bays, 14 corner bays, 24 cross bays, 20 T bays and 8 dead-end
 bays. The closed end of a dead end deliberately receives no window. Only complete
 six-block bays are used; masonry
@@ -409,10 +518,10 @@ unchanged. A future new module shape still needs explicit facade registration.
 Fresh floor pieces save a `MegaAssembly` version-1 spec containing the room-slot
 mask, opted-in decor placements and the formal architecture assignment. Old
 separate architecture pieces still load via `MegaArchitectureLayer=true`.
-The embedded architecture version 4 contains set, visual
+The embedded architecture version 5 contains set, visual
 variant, module, connection mask, zone root, biome, window, cell coordinates,
 decoration seed, ruined-zone/module flags, severity, ruin seed, ruined-neighbour
-mask, selected foundation and version.
+mask, selected foundation, optional stair low-end direction and version.
 Partially generated starts rebuild the same derived geometry after reload even
 if probabilities change. Old starts without these tags do not gain architecture.
 Missing-asset assignments in an already saved start do not retroactively acquire

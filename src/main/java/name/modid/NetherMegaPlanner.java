@@ -13,12 +13,15 @@ final class NetherMegaPlanner {
 	private final NetherMegaBiomes.MapPlanner biomes;
 	private final NetherMegaArchitecture.MapPlanner architecture;
 	private final NetherMegaPlatformSpacing platformSpacing;
+	private final NetherMegaCrystalTowers crystalTowers;
 	private final Map<Cell, Map<Cell, Tile>> regions = new LinkedHashMap<>(16, .75f, true);
 	private final Map<Cell, RawRegion> rawRegions = new LinkedHashMap<>(16, .75f, true);
+	private final Map<Cell,Integer> solidPatterns = new LinkedHashMap<>();
 
 	NetherMegaPlanner(long seed, NetherMegaConfig config) {
 		this.seed = seed; this.config = config; this.biomes = new NetherMegaBiomes.MapPlanner(seed, config);
 		this.architecture = new NetherMegaArchitecture.MapPlanner(seed, config.architecture(), this);
+		this.crystalTowers = new NetherMegaCrystalTowers(seed, config, this);
 		this.platformSpacing = new NetherMegaPlatformSpacing(seed, config.platforms().planningRegionSectors() * 3, config.platforms(), r -> rawRegion(r).clusters);
 	}
 	String biome(int sectorX, int sectorZ) { return biomes.biome(sectorX, sectorZ); }
@@ -30,6 +33,7 @@ final class NetherMegaPlanner {
 	NetherMegaBiomes.Profile profile(Tile tile) { return config.biomes().profile(tile.biome); }
 	NetherMegaArchitecture.Spec architecture(int x, int z) { return architecture.assign(x, z, tile(x, z)); }
 	Cell architectureZone(int x, int z) { return architecture.zone(x, z); }
+	int crystalTowerRooms(int x, int z) { return crystalTowers.rooms(x,z); }
 	static synchronized NetherMegaPlanner get(long seed, NetherMegaConfig config) {
 		Key key = new Key(seed, config);
 		if (!WORLDS.containsKey(key) && WORLDS.size() >= 8) WORLDS.remove(WORLDS.keySet().iterator().next());
@@ -299,6 +303,23 @@ final class NetherMegaPlanner {
 	private boolean platformBeside(Cell first, Cell second) {
 		Tile a = tile(first.x, first.z), b = tile(second.x, second.z);
 		return a != null && b != null && a.platform && b.platform && a.floorY == b.floorY;
+	}
+	/** One choice for the entire final, same-floor platform component, including
+	 * members whose base is pillars_6. Sector/region boundaries do not split it. */
+	synchronized int solidPattern(int x, int z) {
+		Cell start=new Cell(x,z); Integer cached=solidPatterns.get(start); if(cached!=null) return cached;
+		if(!platform(x,z)) return 1;
+		Set<Cell> visited=new HashSet<>(); ArrayDeque<Cell> queue=new ArrayDeque<>(); queue.add(start); visited.add(start);
+		Cell root=start;
+		while(!queue.isEmpty()) {
+			Cell cell=queue.remove();
+			if(cell.x<root.x || cell.x==root.x && cell.z<root.z) root=cell;
+			for(Direction side:SIDES) { Cell next=cell.neighbour(side); if(!visited.contains(next) && platformBeside(cell,next)) { visited.add(next); queue.add(next); } }
+		}
+		int variant=NetherMegaSolids.choosePattern(seed,root.x,root.z);
+		if(solidPatterns.size()>16384) solidPatterns.clear();
+		for(Cell member:visited) solidPatterns.put(member,variant);
+		return variant;
 	}
 	private int solidMask(Cell cell) {
 		int mask = 0;

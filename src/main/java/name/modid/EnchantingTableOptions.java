@@ -32,7 +32,6 @@ public final class EnchantingTableOptions {
 
 		ItemEnchantments currentEnchantments = itemStack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
 		return availableEnchantments.stream()
-			.filter(enchantment -> !DisabledTools.isFishingEnchantment(enchantment))
 			.filter(enchantment -> itemStack.is(Items.BOOK) || enchantment.value().canEnchant(itemStack))
 			.filter(enchantment -> currentEnchantments.getLevel(enchantment) == 0)
 			.filter(enchantment -> currentEnchantments.keySet().stream()

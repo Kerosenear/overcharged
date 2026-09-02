@@ -25,6 +25,7 @@
     "overcharged:eclogite_redstone_ore",
     "overcharged:eclogite_lapis_ore",
     "overcharged:eclogite_diamond_ore",
-    "overcharged:eclogite_emerald_ore"
+    "overcharged:eclogite_emerald_ore",
+    "overcharged:nether_piston"
   ]
 }

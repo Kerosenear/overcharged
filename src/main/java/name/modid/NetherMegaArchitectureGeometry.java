@@ -1,6 +1,7 @@
 package name.modid;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -10,7 +11,7 @@ import java.util.*;
 /** Bakes the authored architecture into a cell, including its actual port origin.
  * No source NBT is overwritten; decorated block states rotate with the geometry. */
 final class NetherMegaArchitectureGeometry {
-	private record Key(String module, int mask, int window, StructureTemplate designs) {}
+	private record Key(String module, int mask, Direction stairLow, int window, StructureTemplate designs) {}
 	private static final Map<StructureTemplate, Map<Key, StructureTemplate>> CACHE = new WeakHashMap<>();
 	static StructureTemplate template(StructureTemplate source, NetherMegaArchitecture.Spec spec) {
 		return template(source, spec, source);
@@ -20,7 +21,7 @@ final class NetherMegaArchitectureGeometry {
 		// per-coordinate collection of derived templates in the source cache.
 		if (spec.variant().equals("alley")) return build(source, spec, designs);
 		// Do not retain a WeakHashMap source key through its own cache value.
-		Key key = new Key(spec.module(), spec.mask(), spec.variant().equals("closed_1") ? spec.window() : -1,
+		Key key = new Key(spec.module(), spec.mask(), spec.stairLow(),spec.variant().equals("closed_1") ? spec.window() : -1,
 			spec.variant().equals("closed_1") && designs != source ? designs : null);
 		synchronized (CACHE) { return CACHE.computeIfAbsent(source, ignored -> new HashMap<>()).computeIfAbsent(key, ignored -> build(source, spec, designs)); }
 	}
@@ -44,7 +45,7 @@ final class NetherMegaArchitectureGeometry {
 			}
 		} else for (var b : raw.values()) {
 			BlockPos p = b.pos();
-			if (spec.module().equals("bridge_small")) p = p.offset((48 - source.getSize().getX()) / 2, 0, 0);
+			if (spec.module().equals("bridge_small") || spec.module().equals("stairs_small")) p = p.offset((48 - source.getSize().getX()) / 2, 0, 0);
 			else if (spec.module().equals("corner_small")) {
 				if (source.getSize().getX() == 29 && source.getSize().getZ() == 29)
 					p = new BlockPos(cornerAxis(p.getX()), p.getY(), cornerAxis(p.getZ()));
@@ -67,7 +68,7 @@ final class NetherMegaArchitectureGeometry {
 		if (spec.variant().equals("closed_1")) NetherMegaWindows.applyToModule(fitted, spec.module(), spec.window(), designs);
 		if (spec.variant().equals("alley")) decorateAlley(fitted, spec, source.getSize().getY());
 		Map<BlockPos, StructureBlockInfo> rotated = new LinkedHashMap<>();
-		Rotation cellRotation = NetherMegaStructure.rotationForMask(spec.mask(), null);
+		Rotation cellRotation = NetherMegaStructure.rotationForMask(spec.mask(),spec.stairLow());
 		for (var b : fitted.values()) put(rotated, b.pos(), b.state(), b, cellRotation);
 		return NetherMegaSupports.encode(List.copyOf(rotated.values()), source.getSize().getY());
 	}

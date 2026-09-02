@@ -1,0 +1,35 @@
+{
+  "vertex": "overcharged:cloud_composite",
+  "fragment": "overcharged:cloud_composite",
+  "attributes": [
+    "Position",
+    "UV0"
+  ],
+  "samplers": [
+    {
+      "name": "CloudSampler"
+    },
+    {
+      "name": "CloudDepthSampler"
+    }
+  ],
+  "uniforms": [
+    {
+      "name": "DepthRange",
+      "type": "float",
+      "count": 1,
+      "values": [
+        16384
+      ]
+    },
+    {
+      "name": "SceneProjection",
+      "type": "float",
+      "count": 2,
+      "values": [
+        -1,
+        -0.1
+      ]
+    }
+  ]
+}

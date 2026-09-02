@@ -118,9 +118,9 @@ final class LootRemnantChecks {
 			expect(owner, "remnant outside ruined zone"); remnants++;
 		}
 		expect(remnants > 0, "no remnants generated");
-		for (var t : List.of(EntityType.ZOMBIFIED_PIGLIN, EntityType.PIGLIN, EntityType.GHAST, EntityType.MAGMA_CUBE)) expect(NetherMobSpawns.disabled(t), "requested mob not disabled");
+		for (var t : List.of(EntityType.ZOMBIFIED_PIGLIN, EntityType.PIGLIN, EntityType.GHAST, EntityType.MAGMA_CUBE, EntityType.SKELETON)) expect(NetherMobSpawns.disabled(t), "requested mob not disabled");
 		revisedLoot(config);
-		for (var t : List.of(EntityType.PIGLIN_BRUTE, EntityType.BLAZE, EntityType.ENDERMAN)) expect(!NetherMobSpawns.disabled(t), "unrequested mob disabled");
+		for (var t : List.of(EntityType.PIGLIN_BRUTE, EntityType.BLAZE, EntityType.ENDERMAN, EntityType.WITHER_SKELETON)) expect(!NetherMobSpawns.disabled(t), "unrequested mob disabled");
 		System.out.println("PASS: " + chestCases + " safe loot geometries, " + remnantCases + " remnant shapes, " + remnants + " actual empty-slot remnants, mob exclusions.");
 	}
 }

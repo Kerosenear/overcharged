@@ -21,16 +21,21 @@ final class ArchitectureChecks {
 			JsonParser.parseString("{\"min_zone_sectors\":6,\"max_zone_sectors\":3}")).error().isPresent(), "reversed architecture zone range");
 		var planner = new NetherMegaPlanner(1, config); Map<ZoneKey, ZoneSample> zones = new HashMap<>();
 		Map<NetherMegaPlanner.Cell, NetherMegaArchitecture.Spec> assignments = new HashMap<>();
-		int columns = 0, eligible = 0, nullPlatforms = 0, nullStairs = 0, nullOldCity = 0, separatedStairs = 0, pipeArchitecture = 0;
+		int columns = 0, eligible = 0, nullPlatforms = 0, stairsArchitected = 0, nullOldCity = 0, separatedStairs = 0, pipeArchitecture = 0;
 		int ruinedModules = 0, modulesInRuinedZones = 0; boolean narrow = false;
 		for (int z = -48; z < 96; z++) for (int x = -48; x < 96; x++) {
 			var tile = planner.tile(x, z); var spec = planner.architecture(x, z);
 			if (tile == null) continue;
 			if (tile.platform()) { expect(spec == null, "architecture on platform"); nullPlatforms++; continue; }
 			if (tile.low() != null) {
-				expect(spec == null, "architecture on stairs"); nullStairs++;
+				expect(spec != null && spec.stairLow()==tile.low() && spec.module().equals("stairs_small"),"missing/misoriented stair architecture");
+				expect(spec.template().getPath().contains("/architecture/stairs/"),"stair architecture used the layout directory name");
+				expect(spec.equals(NetherMegaArchitecture.Spec.load(spec.save())),"stair architecture save roundtrip");
+				assignments.put(new NetherMegaPlanner.Cell(x,z),spec); stairsArchitected++;
 				var cell = new NetherMegaPlanner.Cell(x, z); var lower = cell.neighbour(tile.low()); var upper = cell.neighbour(tile.low().getOpposite());
 				var lowSpec = planner.architecture(lower.x(), lower.z()); var highSpec = planner.architecture(upper.x(), upper.z());
+				if(highSpec!=null) expect(spec.set().equals(highSpec.set()) && spec.window()==highSpec.window()
+					&& spec.districtX()==highSpec.districtX() && spec.districtZ()==highSpec.districtZ(),"stairs did not inherit the upper-floor set");
 				if (lowSpec != null && highSpec != null) {
 					expect(lowSpec.districtX() != highSpec.districtX() || lowSpec.districtZ() != highSpec.districtZ(),
 						"floor two inherited lower architecture at stair " + cell + ": lower=" + lower + "@" + planner.tile(lower.x(), lower.z()).floorY()
@@ -63,7 +68,7 @@ final class ArchitectureChecks {
 			expect(zone.biome.equals(tile.biome()) && zone.floor == tile.floorY(), "architecture zone crossed biome/floor boundary");
 			zone.members.add(cell);
 		}
-		expect(nullPlatforms > 0 && nullStairs > 0 && nullOldCity > 0 && separatedStairs > 0 && narrow && pipeArchitecture > 0,
+		expect(nullPlatforms > 0 && stairsArchitected > 0 && nullOldCity > 0 && separatedStairs > 0 && narrow && pipeArchitecture > 0,
 			"architecture eligibility/floor separation/pipes coverage");
 		Map<String, Integer> sets = new TreeMap<>(); int[] windows = new int[9]; int smallest = Integer.MAX_VALUE, largest = 0;
 		Set<Integer> sizes = new HashSet<>(); int targetSized = 0, sizeable = 0, targetModules = 0, sizeableModules = 0, unavoidableSmall = 0;
@@ -256,10 +261,56 @@ final class ArchitectureChecks {
 				}
 			}
 		}
-		expect(count == 212, "incomplete architecture catalog/rotation coverage");
+		count+=stairsGeometry();
+		expect(count == 268, "incomplete architecture catalog/rotation coverage");
 		ruins();
 		alleyTrees();
 		return count;
+	}
+	private static int stairsGeometry() throws Exception {
+		var stairsId=NetherMegaStructure.templateForMask(5,true);
+		StructureTemplate layout=load(stairsId), designs=load(NetherMegaWindows.SOURCE);
+		Map<BlockPos,BlockState> authoredWindows=blocks(designs); int count=0;
+		for(Direction low:SIDES) {
+			int mask=bit(low)|bit(low.getOpposite()); Rotation rotation=NetherMegaStructure.rotationForMask(mask,low);
+			for(String set:List.of("open_1","open_2","closed_1","closed_2","ribcage","alley"))
+				for(int window=0;window<(set.equals("closed_1")?9:1);window++) {
+					var spec=new NetherMegaArchitecture.Spec(set,set,"stairs_small",mask,3,4,"default",window,7,8,9,
+						false,false,0,0,0,"",low);
+					StructureTemplate raw=load(spec.template()); var before=raw.save(new net.minecraft.nbt.CompoundTag());
+					StructureTemplate baked=NetherMegaArchitectureGeometry.template(raw,spec,designs); Map<BlockPos,BlockState> map=blocks(baked);
+					expect(!map.isEmpty() && before.equals(raw.save(new net.minecraft.nbt.CompoundTag())),"mutated authored stairs "+spec);
+					expect(map.equals(blocks(NetherMegaArchitectureGeometry.template(raw,NetherMegaArchitecture.Spec.load(spec.save()),designs))),"saved stair orientation/window changed");
+					for(BlockPos p:map.keySet()) expect(p.getX()>=0&&p.getX()<48&&p.getZ()>=0&&p.getZ()<48,"stair architecture escaped its cell "+spec);
+					Map<BlockPos,BlockState> assembly=blocks(NetherMegaAssembly.template(AssemblyChecks::template,new NetherMegaAssembly.Spec(spec,0,List.of())));
+					BlockPos origin=NetherMegaStructure.placementFor(stairsId,rotation,0,0,0);
+					for(var b:NetherMegaSupports.solidBlocks(layout)) {
+						BlockPos p=net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.transform(b.pos(),
+							net.minecraft.world.level.block.Mirror.NONE,rotation,BlockPos.ZERO).offset(origin);
+						expect(!assembly.getOrDefault(p,Blocks.AIR.defaultBlockState()).isAir(),"stair architecture opened a hole in a walking step "+spec+" at "+p);
+					}
+					for(int z:new int[]{0,1,2,45,46,47}) for(int x:new int[]{2,3}) {
+						int top=topAt(layout,x,z);
+						for(int head=1;head<=2;head++) {
+							BlockPos p=NetherMegaStructure.rotateCellOrigin(new BlockPos(x+21,top+head,z),rotation);
+							expect(assembly.getOrDefault(p,Blocks.AIR.defaultBlockState()).isAir(),"blocked stair entrance/headroom "+spec+" at "+p);
+						}
+					}
+					if(set.equals("closed_1")) for(var slot:NetherMegaWindows.slots("stairs_small")) for(int y=2;y<=7;y++) for(int along=0;along<6;along++) {
+						BlockState expected=window==8?Blocks.NETHER_BRICKS.defaultBlockState():authoredWindows.getOrDefault(new BlockPos(slot.sourceX(),y,window*6+along),Blocks.AIR.defaultBlockState());
+						BlockPos flat=slot.position(along,y), target=NetherMegaStructure.rotateCellOrigin(flat.above(NetherMegaWindows.stairRise(flat.getZ())),rotation);
+						expect(expected.rotate(slot.rotation()).rotate(rotation).equals(map.get(target)),"sloped closed_1 window mismatch "+spec+" at "+target);
+					}
+					count++;
+				}
+		}
+		return count;
+	}
+	private static int topAt(StructureTemplate layout,int x,int z) {
+		int top=Integer.MIN_VALUE;
+		for(var b:NetherMegaSupports.solidBlocks(layout)) if(b.pos().getX()==x&&b.pos().getZ()==z) top=Math.max(top,b.pos().getY());
+		if(top==Integer.MIN_VALUE) throw new IllegalStateException("Missing stair floor at "+x+","+z);
+		return top;
 	}
 	private static void ruins() throws Exception {
 		String module = "bridge_small"; int mask = 5;

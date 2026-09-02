@@ -14,6 +14,13 @@ import java.util.*;
 /** Context-aware decor slots. Each result is an ordinary saved structure piece,
  * so chosen variants survive reload without mutable random state. */
 final class NetherMegaDecor {
+	/** Main decor owns one module slot; subordinate decor may coexist with it.
+	 * Exclusive room ownership (crystal tower) is a separate, stronger rule.
+	 * Existing placement frequencies are deliberately unchanged. */
+	enum Role { MAIN, SUBORDINATE }
+	record Definition(Role role, boolean exclusiveRoom) {}
+	static final Definition CRYSTAL_TOWER = new Definition(Role.MAIN, true);
+	static final Definition CHEST = new Definition(Role.SUBORDINATE, false);
 	/** Explicit opt-in; future decor is intact unless registered here. */
 	static boolean erodes(ResourceLocation template) {
 		return Set.of("doorway_tall_1", "doorway_tall_2", "doorway_small_1", "doorway_small_2").stream()
@@ -23,14 +30,18 @@ final class NetherMegaDecor {
 	private static final Map<String, Double> BRIDGE = Map.of("thick_columns", 1.0, "colonnade", 1.0, "benches", 1.0);
 	private static final List<Double> RUIN = List.of(20.0, 18.0, 17.0, 16.0, 15.0, 14.0);
 	record Settings(double oldCityBridgeChance, Map<String, Double> oldCityBridgeWeights,
-		double oldCityPeakChance, List<Double> colonnadeColumnWeights) {
-		static final Settings DEFAULT = new Settings(.30, BRIDGE, .20, RUIN);
+		double oldCityPeakChance, List<Double> colonnadeColumnWeights, NetherMegaCrystalTowers.Settings crystalTowers) {
+		static final Settings DEFAULT = new Settings(.30, BRIDGE, .20, RUIN, NetherMegaCrystalTowers.Settings.DEFAULT);
+		Settings(double bridgeChance, Map<String, Double> weights, double peakChance, List<Double> columns) {
+			this(bridgeChance, weights, peakChance, columns, NetherMegaCrystalTowers.Settings.DEFAULT);
+		}
 		Settings { oldCityBridgeWeights = Collections.unmodifiableMap(new TreeMap<>(oldCityBridgeWeights)); colonnadeColumnWeights = List.copyOf(colonnadeColumnWeights); }
 		static final Codec<Settings> CODEC = RecordCodecBuilder.<Settings>create(i -> i.group(
 			Codec.doubleRange(0, 1).optionalFieldOf("old_city_bridge_chance", .30).forGetter(Settings::oldCityBridgeChance),
 			Codec.unboundedMap(Codec.STRING, Codec.doubleRange(0, 1000)).optionalFieldOf("old_city_bridge_weights", BRIDGE).forGetter(Settings::oldCityBridgeWeights),
 			Codec.doubleRange(0, 1).optionalFieldOf("old_city_peak_chance", .20).forGetter(Settings::oldCityPeakChance),
-			Codec.doubleRange(0, 1000).listOf().optionalFieldOf("colonnade_column_weights", RUIN).forGetter(Settings::colonnadeColumnWeights)
+			Codec.doubleRange(0, 1000).listOf().optionalFieldOf("colonnade_column_weights", RUIN).forGetter(Settings::colonnadeColumnWeights),
+			NetherMegaCrystalTowers.Settings.CODEC.optionalFieldOf("crystal_towers", NetherMegaCrystalTowers.Settings.DEFAULT).forGetter(Settings::crystalTowers)
 		).apply(i, Settings::new)).validate(s -> s.oldCityBridgeWeights.keySet().equals(BRIDGE.keySet())
 			&& s.oldCityBridgeWeights.values().stream().mapToDouble(Double::doubleValue).sum() > 0
 			&& s.colonnadeColumnWeights.size() == 6 && s.colonnadeColumnWeights.stream().mapToDouble(Double::doubleValue).sum() > 0
@@ -71,8 +82,9 @@ final class NetherMegaDecor {
 			int variant = closedPair ? 2 : 1 + (int) (roll(seed ^ 0x444F4F5257415956L, x * 4 + side, z) * 2);
 			String height = architecture.set().equals("closed_1") ? "tall" : "small";
 			Rotation rotation = NetherMegaStructure.rotationForPorts(1, 1 << side);
+			int rise=tile.low()!=null && NetherMegaPlanner.SIDES[side]==tile.low().getOpposite() ? 12 : 0;
 			result.add(new Placement(decor("doorway_" + height + "_" + variant),
-				NetherMegaStructure.rotateCellOrigin(new BlockPos(21, 0, 0), rotation), rotation));
+				NetherMegaStructure.rotateCellOrigin(new BlockPos(21, rise, 0), rotation), rotation));
 		}
 	}
 

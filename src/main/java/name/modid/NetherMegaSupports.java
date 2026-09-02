@@ -34,7 +34,7 @@ final class NetherMegaSupports {
 		StructureTemplate module = manager.getOrCreate(spec.module());
 		StructureTemplate support = manager.getOrCreate(supportId);
 		if (spec.platform && spec.solidMask > 0 && supportId.equals(NetherMegaSolids.FULL))
-			support = NetherMegaSolids.template(support, manager.getOrCreate(NetherMegaSolids.PATTERN), spec.solidMask);
+			support = NetherMegaSolids.template(support, manager.getOrCreate(NetherMegaSolids.pattern(spec.solidPattern())), spec.solidMask);
 		StructureTemplate resolvedSupport = support;
 		// Full platforms have identical geometry regardless of the corridor mask
 		// they replaced. Avoid caching 15 copies of every ~100k-block solid.
@@ -89,7 +89,7 @@ final class NetherMegaSupports {
 	}
 
 	private static StructureTemplate buildCurrentTemplate(StructureTemplate module, StructureTemplate support, Spec spec) {
-		boolean expanded = spec.platform && spec.solidMask > 0 && support.getSize().getX() == 50 && support.getSize().getZ() == 50;
+		int padding = spec.platform && spec.solidMask > 0 && support.getSize().getX()>48 ? (support.getSize().getX()-48)/2 : 0;
 		if (spec.narrow) module = NetherMegaNarrowLayouts.template(module, spec.mask);
 		Rotation moduleRotation = spec.platform || spec.narrow ? Rotation.NONE : NetherMegaStructure.rotationForMask(spec.mask, spec.low);
 		BlockPos moduleOrigin = spec.narrow ? new BlockPos(0, spec.floorY, 0) : NetherMegaStructure.placementFor(spec.module(), moduleRotation, 0, 0, spec.floorY);
@@ -99,7 +99,9 @@ final class NetherMegaSupports {
 			underside.merge(p.atY(0), p.getY(), Math::min);
 		}
 		List<StructureTemplate.StructureBlockInfo> source = solidBlocks(support);
-		int top = support.getSize().getY() - 1;
+		// A raised facade is taller than the core; do not push the whole base
+		// down to make the ornament's top touch the platform.
+		int top = padding>0 ? 46 : support.getSize().getY() - 1;
 		if (source.isEmpty() || top < 0) throw new IllegalStateException("Empty foundation template");
 		Map<BlockPos, StructureTemplate.StructureBlockInfo> result = new LinkedHashMap<>();
 		for (Station station : foundationStations(spec, support.getSize().getX(), support.getSize().getZ())) {
@@ -113,11 +115,12 @@ final class NetherMegaSupports {
 			int bottomY = capY - top;
 			for (var block : source) {
 				BlockPos p = transform(block.pos(), station.rotation).offset(station.origin).offset(0, bottomY, 0);
-				if (p.getX() < (expanded ? -1 : 0) || p.getX() >= (expanded ? 49 : 48) || p.getZ() < (expanded ? -1 : 0) || p.getZ() >= (expanded ? 49 : 48))
+				if (p.getX() < -padding || p.getX() >= 48+padding || p.getZ() < -padding || p.getZ() >= 48+padding)
 					throw new IllegalStateException("Foundation outside owning cell: " + spec);
 				BlockState state = block.state().rotate(station.rotation);
 				// Authored heights are 47 or 48; clip the buried bottom at Y=0.
-				if (p.getY() >= 0) put(result, p, state, block.nbt());
+				boolean reservedFloor=padding>0 && p.getY()>=spec.floorY && p.getX()>=0 && p.getX()<48 && p.getZ()>=0 && p.getZ()<48;
+				if (p.getY() >= 0 && !reservedFloor) put(result, p, state, block.nbt());
 				if (block.pos().getY() == 0) for (int y = 0; y < bottomY; y++) put(result, p.atY(y), state, null);
 				if (block.pos().getY() == top) {
 					Integer floor = underside.get(p.atY(0));
@@ -125,7 +128,7 @@ final class NetherMegaSupports {
 				}
 			}
 		}
-		if (expanded) return encode(result.values().stream().map(b -> new StructureTemplate.StructureBlockInfo(b.pos().offset(1,0,1),b.state(),b.nbt())).toList(),50,spec.floorY,50);
+		if (padding>0) return encode(result.values().stream().map(b -> new StructureTemplate.StructureBlockInfo(b.pos().offset(padding,0,padding),b.state(),b.nbt())).toList(),48+2*padding,spec.floorY+NetherMegaSolids.PATTERN_RAISE,48+2*padding);
 		return encode(result.values().stream().toList(), spec.floorY + (spec.low == null ? 0 : 12));
 	}
 
@@ -145,7 +148,7 @@ final class NetherMegaSupports {
 			return spec.densePillars7 ? denseStations(spec.mask, width, length) : stations(spec.mask, width, length);
 		}
 		if (spec.solidMask > 0 && width == 48 && length == 48) return List.of(new Station(BlockPos.ZERO, Rotation.NONE));
-		if (spec.solidMask > 0 && width == 50 && length == 50) return List.of(new Station(new BlockPos(-1,0,-1), Rotation.NONE));
+		if (spec.solidMask > 0 && (width == 50 || width == 52) && length == width) return List.of(new Station(new BlockPos(-(width-48)/2,0,-(width-48)/2), Rotation.NONE));
 		if (spec.solidMask <= 0) return List.of(new Station(new BlockPos((48 - width) / 2, 0, (48 - length) / 2), Rotation.NONE));
 		int authored = switch (Integer.bitCount(spec.solidMask)) {
 			case 1 -> 4; // Authored solid dead end opens SOUTH.
@@ -252,7 +255,7 @@ final class NetherMegaSupports {
 			CompoundTag entry = new CompoundTag();
 			entry.put("pos", ints(block.pos().getX(), block.pos().getY(), block.pos().getZ()));
 			entry.putInt("state", indices.computeIfAbsent(block.state(), ignored -> indices.size()));
-			if (block.nbt() != null) entry.put("nbt", block.nbt().copy());
+			if (block.nbt() != null) entry.put("nbt", NetherPistonCycle.freshTemplateTag(block.nbt()).copy());
 			entries.add(entry);
 		}
 		ListTag palette = new ListTag();
@@ -276,7 +279,11 @@ final class NetherMegaSupports {
 
 	record Station(BlockPos origin, Rotation rotation) {}
 	private record CacheKey(StructureTemplate support, Spec spec) {}
-	record Spec(int mask, Direction low, int floorY, boolean platform, int solidMask, boolean legacy, boolean densePillars7, int version, boolean narrow, boolean densePillars3) {
+	record Spec(int mask, Direction low, int floorY, boolean platform, int solidMask, boolean legacy, boolean densePillars7, int version, boolean narrow, boolean densePillars3, int solidPattern) {
+		Spec(int mask, Direction low, int floorY, boolean platform, int solidMask, boolean legacy, boolean densePillars7, int version, boolean narrow, boolean densePillars3) {
+			this(mask,low,floorY,platform,solidMask,legacy,densePillars7,version,narrow,densePillars3,1);
+		}
+		Spec withPattern(int variant) { return new Spec(mask,low,floorY,platform,solidMask,legacy,densePillars7,version,narrow,densePillars3,variant); }
 		Spec(int mask, Direction low, int floorY) { this(mask, low, floorY, false, -1, true, false, 1, false, false); }
 		Spec(int mask, Direction low, int floorY, boolean platform, int solidMask, boolean legacy) { this(mask, low, floorY, platform, solidMask, legacy, false, legacy ? 1 : 2, false, false); }
 		Spec(int mask, Direction low, int floorY, boolean platform, int solidMask, boolean legacy, boolean densePillars7) { this(mask, low, floorY, platform, solidMask, legacy, densePillars7, legacy ? 1 : 3, false, false); }
@@ -298,6 +305,7 @@ final class NetherMegaSupports {
 				if (version >= 3) tag.putBoolean("DensePillars7", densePillars7);
 				if (version >= 4) tag.putBoolean("Narrow", narrow);
 				if (version >= 5) tag.putBoolean("DensePillars3", densePillars3);
+				if (solidPattern!=1) tag.putInt("SolidPattern",solidPattern);
 			}
 			if (low != null) tag.putString("Low", low.getName());
 			return tag;
@@ -307,7 +315,7 @@ final class NetherMegaSupports {
 			return new Spec(tag.getInt("Mask"), tag.contains("Low") ? Direction.byName(tag.getString("Low")) : null,
 				tag.getInt("FloorY"), tag.getBoolean("Platform"), tag.contains("SolidMask") ? tag.getInt("SolidMask") : -1, tag.getInt("Version") < 2,
 				tag.getInt("Version") >= 3 && tag.getBoolean("DensePillars7"), Math.max(1, tag.getInt("Version")), tag.getInt("Version") >= 4 && tag.getBoolean("Narrow"),
-				tag.getInt("Version") >= 5 && tag.getBoolean("DensePillars3"));
+				tag.getInt("Version") >= 5 && tag.getBoolean("DensePillars3"),tag.getInt("SolidPattern")==2 ? 2 : 1);
 		}
 	}
 }

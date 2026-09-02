@@ -138,6 +138,11 @@ public class Overcharged implements ModInitializer {
 		ResourceLocation.fromNamespaceAndPath(MOD_ID, "great_bow"),
 		new GreatBowItem(new Item.Properties().durability(384))
 	);
+	public static final Item BLAZE_FISHING_ROD = Registry.register(
+		BuiltInRegistries.ITEM,
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "blaze_fishing_rod"),
+		new BlazeFishingRodItem(new Item.Properties().durability(64))
+	);
 	public static final Item ELDER_GREAT_BOW = Registry.register(
 		BuiltInRegistries.ITEM,
 		ResourceLocation.fromNamespaceAndPath(MOD_ID, "elder_great_bow"),
@@ -377,6 +382,19 @@ public class Overcharged implements ModInitializer {
 		new BlockItem(ECLOGITE, new Item.Properties())
 	);
 	public static final Block INFUSED_BEDROCK = registerEclogiteBlock("infused_bedrock", new InfusedBedrockBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BEDROCK)));
+	public static final Block NETHER_CRYSTAL = registerEclogiteBlock("nether_crystal",
+		new NetherCrystalBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BEDROCK).noLootTable()));
+	public static final Block ANCIENT_MUD = registerEclogiteBlock("ancient_mud",
+		new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.PACKED_MUD).friction(AncientMud.FRICTION)));
+	public static final BlockEntityType<NetherCrystalBlockEntity> NETHER_CRYSTAL_BLOCK_ENTITY = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(MOD_ID,"nether_crystal"),
+		BlockEntityType.Builder.of(NetherCrystalBlockEntity::new,NETHER_CRYSTAL).build(null));
+	public static final Block NETHER_PISTON = registerEclogiteBlock("nether_piston",
+		new NetherPistonBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.NETHER_BRICKS).strength(1.5f,6f)
+			.requiresCorrectToolForDrops().noOcclusion().lightLevel(s -> s.getValue(NetherPistonBlock.READY) ? 13 : 0)));
+	public static final BlockEntityType<NetherPistonBlockEntity> NETHER_PISTON_BLOCK_ENTITY = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,ResourceLocation.fromNamespaceAndPath(MOD_ID,"nether_piston"),
+		BlockEntityType.Builder.of(NetherPistonBlockEntity::new,NETHER_PISTON).build(null));
 	public static final Block VOLCANO_NETHER_PORTAL = Registry.register(
 		BuiltInRegistries.BLOCK,
 		ResourceLocation.fromNamespaceAndPath(MOD_ID, "volcano_nether_portal"),
@@ -662,6 +680,9 @@ public class Overcharged implements ModInitializer {
 			.title(Component.translatable("itemGroup.overcharged"))
 			.icon(() -> new ItemStack(OVERCHARGED_ENDER_PEARL))
 			.displayItems((parameters, output) -> {
+				output.accept(registeredBlockItem(NETHER_CRYSTAL));
+				output.accept(registeredBlockItem(NETHER_PISTON));
+				output.accept(registeredBlockItem(ANCIENT_MUD));
 				var poisonousGrip = parameters.holders()
 					.lookupOrThrow(Registries.ENCHANTMENT)
 					.getOrThrow(PoisonousGripEnchantment.KEY);
@@ -784,6 +805,8 @@ public class Overcharged implements ModInitializer {
 		ResourceLocation.fromNamespaceAndPath(MOD_ID, "nether_megastructure"),
 		(StructurePieceType.StructureTemplateType) NetherMegaPiece::new
 	);
+	public static final StructureProcessorType<NetherMegaFacadeProtection> NETHER_MEGA_FACADE_PROCESSOR_TYPE = Registry.register(
+		BuiltInRegistries.STRUCTURE_PROCESSOR,ResourceLocation.fromNamespaceAndPath(MOD_ID,"nether_mega_facade_protection"),() -> NetherMegaFacadeProtection.CODEC);
 	public static final StructureProcessorType<NetherMegaCracks> NETHER_MEGA_CRACK_PROCESSOR_TYPE = Registry.register(
 		BuiltInRegistries.STRUCTURE_PROCESSOR,
 		ResourceLocation.fromNamespaceAndPath(MOD_ID, "nether_mega_cracks"),
@@ -814,6 +837,7 @@ public class Overcharged implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		BabyAnimalBuckets.initialize();
 		PayloadTypeRegistry.playS2C().register(BucklerWindSoundPayload.TYPE, BucklerWindSoundPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(CopycatMarkerPayload.TYPE, CopycatMarkerPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(EnderChestAvailabilityPayload.TYPE, EnderChestAvailabilityPayload.CODEC);
@@ -962,6 +986,7 @@ public class Overcharged implements ModInitializer {
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> {
 			entries.addAfter(OVERCHARGED_ENDER_PEARL, PERSONAL_PEARL);
 			entries.addAfter(Items.FLINT_AND_STEEL, FLINT_AND_STICK);
+			entries.addAfter(Items.FISHING_ROD, BLAZE_FISHING_ROD);
 		});
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.COMBAT).register(entries -> {
 			entries.addAfter(Items.BOW, GREAT_BOW);
@@ -1197,6 +1222,7 @@ public class Overcharged implements ModInitializer {
 			InjectionManager.tick(server);
 			PoisonManager.tick(server);
 			MegaLightningRod.tick();
+			FishingWakeManager.tick(server);
 		});
 		FabricBrewingRecipeRegistryBuilder.BUILD.register(builder ->
 			builder.registerPotionRecipe(Potions.AWKWARD, Ingredient.of(TRAPPED_GLEAM), POTION_OF_KINDNESS));
@@ -1443,6 +1469,10 @@ public class Overcharged implements ModInitializer {
 	}
 
 	private static void updateLowArmorEffect(ServerPlayer player) {
+		if (player.isCreative()) {
+			player.removeEffect(LOW_ARMOR_EFFECT);
+			return;
+		}
 		int armorPieces = 0;
 		for (ItemStack armorStack : player.getArmorSlots()) {
 			if (armorStack.getItem() instanceof ArmorItem) {
@@ -1508,6 +1538,10 @@ public class Overcharged implements ModInitializer {
 	}
 
 	private static void updateEmptyStomachEffect(ServerPlayer player) {
+		if (player.isCreative()) {
+			player.removeEffect(EMPTY_STOMACH_EFFECT);
+			return;
+		}
 		if (player.hasEffect(ON_A_BRINK_EFFECT)) {
 			player.removeEffect(EMPTY_STOMACH_EFFECT);
 			return;
@@ -1703,8 +1737,6 @@ public class Overcharged implements ModInitializer {
 	private static boolean isDisabledItem(ItemStack stack) {
 		return DisabledTools.isShovel(stack)
 			|| DisabledTools.isBundle(stack)
-			|| DisabledTools.isFishingRod(stack)
-			|| DisabledTools.isFishingEnchantmentBook(stack)
 			|| PotionRestrictions.isBlockedPotion(stack)
 			|| stack.is(Items.TOTEM_OF_UNDYING)
 			|| stack.is(Items.COAL)

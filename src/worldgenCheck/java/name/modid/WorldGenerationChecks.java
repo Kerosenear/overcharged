@@ -39,11 +39,20 @@ public final class WorldGenerationChecks {
 	public static void main(String[] args) throws Exception {
 		SharedConstants.tryDetectVersion();
 		Bootstrap.bootStrap();
+		NetherPistonChecks.run();
+		if (args.length>0 && args[0].equals("room-expansion")) { AncientMudChecks.run(); checkSolids(); NetherRoomExpansionChecks.run(); CrystalTowerChecks.run(); AssemblyChecks.run(); LootRemnantChecks.run(); return; }
+		if (args.length > 0 && args[0].equals("piston")) { CrystalTowerChecks.run(); return; }
+		NetherCrystalChecks.run();
+		if (args.length > 0 && args[0].equals("crystal")) return;
+		if (args.length > 0 && args[0].equals("crystal-towers")) {
+			CrystalTowerChecks.run(); AssemblyChecks.run(); RoomRevisionChecks.run(); LootRemnantChecks.run(); return;
+		}
 		if (args.length > 0 && args[0].equals("map")) {
 			BiomeChecks.render(BiomeChecks.config(), args.length > 1 ? Long.parseLong(args[1]) : 1,
 				args.length > 2 ? Integer.parseInt(args[2]) : 96, args.length > 3 ? Integer.parseInt(args[3]) : 3); return;
 		}
 		if (args.length > 0 && args[0].equals("revisions")) { RoomRevisionChecks.run(); return; }
+		if (args.length > 0 && args[0].equals("architecture")) { ArchitectureChecks.run(); return; }
 		if (args.length > 0 && args[0].equals("loot")) { LootRemnantChecks.run(); exportLootSmoke(); exportThickLootSmoke(); return; }
 		if (args.length > 0 && args[0].equals("joints")) { RoomJointAtlas.render(); return; }
 		if (args.length > 0 && args[0].equals("assemblies")) { checkSolids(); ArchitectureChecks.run(); AssemblyChecks.run(); DecorChecks.run(); exportAssemblySmoke(); return; }
@@ -84,6 +93,8 @@ public final class WorldGenerationChecks {
 		ArchitectureChecks.run();
 		DecorChecks.run();
 		AssemblyChecks.run();
+		NetherRoomExpansionChecks.run();
+		CrystalTowerChecks.run();
 		LootRemnantChecks.run();
 		RoomJointAtlas.render();
 		NetherHeightChecks.run();
@@ -164,12 +175,12 @@ public final class WorldGenerationChecks {
 		for (BlockPos p : blocks.keySet()) {
 			Integer y = underside.get(p.atY(0));
 			expect(p.getX() >= (expanded ? -1 : 0) && p.getX() < (expanded ? 49 : 48) && p.getZ() >= (expanded ? -1 : 0) && p.getZ() < (expanded ? 49 : 48) && p.getY() >= 0, "foundation outside permitted envelope");
-			expect(y == null ? p.getY() < spec.floorY() + (spec.low() == null ? 0 : 12) : p.getY() < y, "foundation pierces floor " + spec + " at " + p);
+		expect(y == null ? p.getY() < spec.floorY() + (expanded ? 2 : spec.low() == null ? 0 : 12) : p.getY() < y, "foundation pierces floor " + spec + " at " + p);
 		}
 		var stations = NetherMegaSupports.foundationStations(spec, source.getSize().getX(), source.getSize().getZ());
 		expect(stations.size() == (spec.platform() ? 1 : Integer.bitCount(spec.mask()) * (spec.densePillars7() || spec.densePillars3() ? 2 : 1)), "foundation copy count");
 		Set<BlockPos> caps = new HashSet<>();
-		int top = source.getSize().getY() - 1;
+		int top = expanded ? 46 : source.getSize().getY() - 1;
 		for (var station : stations) {
 			// filterBlocks is the vanilla position AND block-state rotation oracle.
 			var oriented = placed(source, station.origin(), new StructurePlaceSettings().setRotation(station.rotation()));
@@ -178,7 +189,7 @@ public final class WorldGenerationChecks {
 			int bottom = capY - top;
 			for (var entry : oriented.entrySet()) {
 				BlockPos local = entry.getKey(), target = local.offset(0, bottom, 0);
-				if (target.getY() >= 0) expect(entry.getValue().equals(blocks.get(target)), "rotated foundation state " + id + " " + target);
+				if (target.getY() >= 0 && !(expanded && underside.containsKey(target.atY(0)) && target.getY()>=underside.get(target.atY(0)))) expect(entry.getValue().equals(blocks.get(target)), "rotated foundation state " + id + " " + target);
 				if (local.getY() == top) {
 					boolean unique = caps.add(local.atY(0));
 					expect(unique || spec.densePillars7() && local.getX() >= 21 && local.getX() <= 26 && local.getZ() >= 21 && local.getZ() <= 26,
@@ -221,10 +232,10 @@ public final class WorldGenerationChecks {
 			for (int side = 0; side < SIDES.length; side++) {
 				if ((mask & 1 << side) != 0) continue;
 				Rotation r = NetherMegaStructure.rotationForPorts(1, 1 << side);
-				for (int x = 0; x < 48; x++) for (int y = 0; y < 47; y++) for (int z = -1; z < 1; z++)
+				for (int x = 0; x < 48; x++) for (int y = 2; y < 49; y++) for (int z = -1; z < 1; z++)
 					expectedComposite.remove(NetherMegaStructure.rotateCellOrigin(new BlockPos(x, y, z), r));
 				for (var block : NetherMegaSupports.blocks(pattern, true)) {
-					BlockPos p = NetherMegaStructure.rotateCellOrigin(block.pos().offset(0,0,-1), r);
+					BlockPos p = NetherMegaStructure.rotateCellOrigin(block.pos().offset(0,2,-1), r);
 					if (block.state().isAir()) expectedComposite.remove(p);
 					else {
 						BlockState state = block.state().rotate(r);
@@ -253,9 +264,9 @@ public final class WorldGenerationChecks {
 			for (int side = 0; side < 4; side++) if ((mask & 1 << side) == 0) {
 				var authored = ArchitectureChecks.blocks(pattern);
 				for (int along = 3; along < 45; along++) for (int y = 0; y < 47; y++) {
-					BlockPos target = switch (side) { case 0 -> new BlockPos(along, y, -1); case 1 -> new BlockPos(48, y, along);
-						case 2 -> new BlockPos(47 - along, y, 48); default -> new BlockPos(-1, y, 47 - along); };
-					expect(composite.get(target.relative(SIDES[side].getOpposite(),2)).is(Blocks.NETHER_BRICKS), "pattern cut deeper than one core block");
+					BlockPos target = switch (side) { case 0 -> new BlockPos(along, y+2, -1); case 1 -> new BlockPos(48, y+2, along);
+						case 2 -> new BlockPos(47 - along, y+2, 48); default -> new BlockPos(-1, y+2, 47 - along); };
+					if(y+2<47) expect(composite.get(target.relative(SIDES[side].getOpposite(),2)).is(Blocks.NETHER_BRICKS), "pattern cut deeper than one core block");
 					var sourceState = authored.get(new BlockPos(along, y, 0)); var actual = composite.get(target);
 					expect((sourceState == null) == (actual == null), "solid relief hole filled on side " + side + " at " + target);
 					if (actual != null && actual.is(Blocks.NETHER_BRICK_STAIRS))
@@ -448,18 +459,18 @@ public final class WorldGenerationChecks {
 			if (f == null && assignment != null && NetherMegaRooms.select(assignment, config.rooms()) != 0) f = planner.roomFoundation(tx, tz);
 			if (assignment != null) assignment = assignment.withFoundation(f == null ? null : f.template());
 			var decorations = NetherMegaDecor.placements(1, planner, tx, tz, t, assignment, config.decor());
-			var assembly = assignment == null ? null : NetherMegaAssembly.spec(assignment, config.rooms(), decorations);
+			var assembly = assignment == null ? null : NetherMegaAssembly.spec(assignment, config.rooms(), decorations,t.floorY());
 			if (f != null) {
 				count++;
 				var spec = t.narrow() ? NetherMegaSupports.Spec.narrow(t.mask(), t.floorY()) : new NetherMegaSupports.Spec(t.mask(), t.low(), t.floorY(), t.platform(), f.solidMask(), false,
 					planner.profile(t).foundations(config).densePillars7() && f.template().equals(NetherMegaPlanner.base("pillars_7/pillars_7")),
-					planner.profile(t).foundations(config).densePillars3() && f.template().equals(NetherMegaPlanner.base("pillars_3/pillars_3")));
+					planner.profile(t).foundations(config).densePillars3() && f.template().equals(NetherMegaPlanner.base("pillars_3/pillars_3"))).withPattern(planner.solidPattern(tx,tz));
 				StructureTemplate foundationSource = load(f.template());
 				if (f.template().equals(NetherMegaSolids.FULL) && f.solidMask() > 0)
-					foundationSource = NetherMegaSolids.template(foundationSource, load(NetherMegaSolids.PATTERN), f.solidMask());
+					foundationSource = NetherMegaSolids.template(foundationSource, load(NetherMegaSolids.pattern(spec.solidPattern())), f.solidMask());
 				var foundation = NetherMegaSupports.buildTemplate(module, foundationSource, spec);
-				if (assembly != null) { foundation = NetherMegaFoundationGeometry.template(foundation, load(f.template()), assembly, t.floorY()); foundationAssemblies.add(assembly.save()); }
-				int shift = foundation.getSize().getX() == 50 ? -1 : 0;
+				if (assembly != null) { foundation = NetherMegaFoundationGeometry.template(foundation, load(f.template()), assembly, t.floorY(),load(NetherMegaFoundationGeometry.SMALL)); foundationAssemblies.add(assembly.save()); }
+				int shift = foundation.getSize().getX()>48 ? -(foundation.getSize().getX()-48)/2 : 0;
 				for (var b : NetherMegaSupports.solidBlocks(foundation)) exportBlock(b.pos().offset(cx + shift, 0, cz + shift), b.state(), true, blocks, config);
 			}
 			if (assignment != null) {

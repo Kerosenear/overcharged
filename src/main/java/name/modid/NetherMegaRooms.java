@@ -16,12 +16,17 @@ import java.util.function.Function;
  * Each room has a 17-square interior and its authored one-block perimeter wall. */
 public final class NetherMegaRooms {
 	private NetherMegaRooms() {}
-	public record Settings(double chance, double additionalChance, double deadEndChance) {
-		public static final Settings DEFAULT = new Settings(.05, .05, .50);
+	public record Settings(double chance, double additionalChance, double deadEndChance, double towerChance, double solidChance, double upperTowerChance) {
+		public static final Settings DEFAULT = new Settings(.05, .05, .50, .10, .20, .50);
+		public Settings(double chance, double additionalChance, double deadEndChance) { this(chance,additionalChance,deadEndChance,.10,.20,.50); }
+		public Settings(double chance, double additionalChance, double deadEndChance, double towerChance, double solidChance) { this(chance,additionalChance,deadEndChance,towerChance,solidChance,.50); }
 		public static final Codec<Settings> CODEC = RecordCodecBuilder.create(i -> i.group(
 			Codec.doubleRange(0, 1).optionalFieldOf("chance", .05).forGetter(Settings::chance),
 			Codec.doubleRange(0, 1).optionalFieldOf("additional_chance", .05).forGetter(Settings::additionalChance),
-			Codec.doubleRange(0, 1).optionalFieldOf("dead_end_chance", .50).forGetter(Settings::deadEndChance)
+			Codec.doubleRange(0, 1).optionalFieldOf("dead_end_chance", .50).forGetter(Settings::deadEndChance),
+			Codec.doubleRange(0, 1).optionalFieldOf("tower_chance", .10).forGetter(Settings::towerChance),
+			Codec.doubleRange(0, 1).optionalFieldOf("solid_small_chance", .20).forGetter(Settings::solidChance),
+			Codec.doubleRange(0, 1).optionalFieldOf("floor_two_tower_chance", .50).forGetter(Settings::upperTowerChance)
 		).apply(i, Settings::new));
 	}
 	record Slot(int x, int z, Direction entrance, int start) {
@@ -60,9 +65,31 @@ public final class NetherMegaRooms {
 		return result;
 	}
 	static ResourceLocation design(String set) { return ResourceLocation.fromNamespaceAndPath(Overcharged.MOD_ID, "nether_megastructure/architecture/room/" + set); }
+	static int towerVariant(NetherMegaArchitecture.Spec spec, int index, Settings settings) {
+		return towerVariant(spec,index,settings,46);
+	}
+	static int towerVariant(NetherMegaArchitecture.Spec spec, int index, Settings settings, int floorY) {
+		Random random = new Random(NetherMegaStructure.mix(spec.decorationSeed() ^ 0x524F4F4D544F5745L,index,0));
+		return random.nextDouble() < (floorY == NetherMegaStructure.FLOOR_TWO_Y ? settings.upperTowerChance() : settings.towerChance()) ? 1+random.nextInt(2) : 0;
+	}
+	static boolean solidSmall(NetherMegaArchitecture.Spec spec, int index, Settings settings) {
+		return new Random(NetherMegaStructure.mix(spec.decorationSeed() ^ 0x524F4F4D534F4C49L,index,0)).nextDouble() < settings.solidChance();
+	}
 	static void apply(Map<BlockPos, StructureBlockInfo> blocks, NetherMegaArchitecture.Spec spec, int selected,
 		Function<ResourceLocation, StructureTemplate> loader) {
+		apply(blocks,spec,selected,0,loader);
+	}
+	static void apply(Map<BlockPos, StructureBlockInfo> blocks, NetherMegaArchitecture.Spec spec, int selected, int exclusiveRooms,
+		Function<ResourceLocation, StructureTemplate> loader) {
+		apply(blocks,spec,selected,exclusiveRooms,0,loader);
+	}
+	static void apply(Map<BlockPos, StructureBlockInfo> blocks, NetherMegaArchitecture.Spec spec, int selected, int exclusiveRooms, int roomVariants,
+		Function<ResourceLocation, StructureTemplate> loader) {
 		if (selected == 0) return;
+		int towerRooms=0;
+		for(int i=0;i<4;i++) if((roomVariants >> (i*2) & 3)!=0 && (selected & 1<<i)!=0) towerRooms |= 1<<i;
+		Map<BlockPos,StructureBlockInfo> original = towerRooms==0 ? Map.of() : new LinkedHashMap<>(blocks);
+		selected &= ~towerRooms; // No normal 19x19 pad or roof joints under towers.
 		StructureTemplate room = loader.apply(design(spec.set()));
 		if (room.getSize().getX() == 0) return;
 		if (room.getSize().getX() != 19 || room.getSize().getZ() != 19) throw new IllegalArgumentException("Room designs must have a 17-square interior plus perimeter walls");
@@ -80,8 +107,11 @@ public final class NetherMegaRooms {
 				footprint.add(NetherMegaStructure.rotateCellOrigin(new BlockPos(x, 0, z), rotation));
 			if (spec.set().equals("alley")) NetherMegaTrees.clearIntersecting(blocks, p -> p.getY() >= 2 && footprint.contains(p.atY(0)));
 			blocks.keySet().removeIf(p -> p.getY() >= 2 && footprint.contains(p.atY(0)));
-			for (BlockPos p : footprint) for (int y = 0; y < 2; y++) put(blocks, p.atY(y), Blocks.NETHER_BRICKS.defaultBlockState(), null);
-			for (var b : roomBlocks.values()) {
+			// The 19-square perimeter belongs to the authored architecture, not
+			// an extra generated plinth. Only build the actual 17-square layout pad.
+			for(int x=slot.x;x<slot.x+17;x++) for(int z=slot.z;z<slot.z+17;z++) for(int y=0;y<2;y++)
+				put(blocks,NetherMegaStructure.rotateCellOrigin(new BlockPos(x,y,z),rotation),Blocks.NETHER_BRICKS.defaultBlockState(),null);
+			if ((roomVariants >> (index*2) & 3) == 0) for (var b : roomBlocks.values()) {
 				BlockPos p = NetherMegaStructure.rotateCellOrigin(b.pos().offset(slot.x - 1, 1, slot.z - 1), rotation);
 				put(blocks, p, b.state().rotate(rotation), b.nbt());
 			}
@@ -115,7 +145,7 @@ public final class NetherMegaRooms {
 			if (spec.set().equals("alley")) NetherMegaTrees.clearIntersecting(blocks, opening::contains);
 			for (int lane = 0; lane < 6; lane++) for (int y = 2; y <= height; y++) for (int depth = -2; depth <= 2; depth++)
 				put(blocks, NetherMegaStructure.rotateCellOrigin(slot.door(lane, y, depth), rotation), Blocks.AIR.defaultBlockState(), null);
-			if (closed) {
+			if (closed && (exclusiveRooms & 1 << index) == 0) {
 				int variant = 1 + (int) Math.floorMod(NetherMegaStructure.mix(spec.decorationSeed() ^ 0x524F4F4D444F4F52L, index, 0), 2);
 				var doorway = loader.apply(ResourceLocation.fromNamespaceAndPath(Overcharged.MOD_ID,
 					"nether_megastructure/decor/doorway_" + (spec.set().equals("closed_1") ? "tall" : "small") + "_" + variant));
@@ -128,6 +158,9 @@ public final class NetherMegaRooms {
 			}
 			NetherMegaRoomJoints.finish(blocks, slot, spec.set(), rotation);
 		}
+		// Compose tower architecture after ordinary joint preparation. In
+		// particular open_1's connected-ornament cleanup must never eat a tower.
+		NetherMegaRoomTowers.applyAll(blocks,original,spec,towerRooms,roomVariants,loader);
 	}
 	static List<NetherMegaSupports.Station> supportStations(NetherMegaArchitecture.Spec spec, int selected, int width, int depth) {
 		List<NetherMegaSupports.Station> result = new ArrayList<>(); Rotation rotation = NetherMegaStructure.rotationForMask(spec.mask(), null);

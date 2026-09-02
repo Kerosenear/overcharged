@@ -55,6 +55,7 @@ final class NetherMegaWindows {
 				}
 			}
 			case "bridge_small" -> { vertical(result, 20, 0, 47, 0); vertical(result, 27, 0, 47, 7); }
+			case "stairs_small" -> { vertical(result, 20, 0, 47, 0); vertical(result, 27, 0, 47, 7); }
 			case "corner_small" -> {
 				vertical(result, 20, 0, 20, 0); vertical(result, 27, 0, 27, 7);
 				horizontal(result, 20, 0, 20, 0); horizontal(result, 27, 0, 27, 7);
@@ -89,10 +90,21 @@ final class NetherMegaWindows {
 		for (var b : NetherMegaSupports.blocks(designSource, true)) designs.put(b.pos(), b);
 		Design design = DESIGNS.get(variant);
 		for (FacadeSlot slot : slots(module)) for (int y = 2; y <= 7; y++) for (int along = 0; along < 6; along++) {
-			BlockPos pos = slot.position(along, y);
+			BlockPos flat = slot.position(along,y);
+			BlockPos pos = module.equals("stairs_small") ? flat.above(stairRise(flat.getZ())) : flat;
 			var source = design.sourceZ < 0 ? null : designs.get(new BlockPos(slot.sourceX, y, design.sourceZ + along));
 			var state = design.sourceZ < 0 ? Blocks.NETHER_BRICKS.defaultBlockState() : source == null ? Blocks.AIR.defaultBlockState() : source.state();
 			fitted.put(pos, new StructureBlockInfo(pos, state.rotate(slot.rotation), source == null ? null : source.nbt()));
 		}
+	}
+	/** Exact rise of the authored stairs_small walking profile, including its
+	 * two seven-block landings. Windows follow the wall instead of staying at Y=2. */
+	static int stairRise(int z) {
+		if(z<=8) return (z+1)/2;
+		if(z<=14) return 4;
+		if(z<=22) return 4+(z-13)/2;
+		if(z<=29) return 8;
+		if(z<=36) return 8+(z-28)/2;
+		return 12;
 	}
 }

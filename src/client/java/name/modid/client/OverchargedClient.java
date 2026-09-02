@@ -18,6 +18,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
@@ -45,8 +46,22 @@ import org.thinkingstudio.ryoamiclights.api.DynamicLightHandlers;
 public class OverchargedClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
+		name.modid.client.clouds.OverchargedClouds.register();
+		net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.START.register(context -> BlockVfxSprites.beginFrame());
+		BlockEntityRendererRegistry.register(Overcharged.NETHER_CRYSTAL_BLOCK_ENTITY,NetherCrystalRenderer::new);
+		BlockEntityRendererRegistry.register(Overcharged.NETHER_PISTON_BLOCK_ENTITY,NetherPistonRenderer::new);
 		registerGreatBowProperties();
+		registerBlazeFishingRodProperty();
 		registerRyoamicLightsIntegration();
+		UseItemCallback.EVENT.register((player, level, hand) -> {
+			var stack = player.getItemInHand(hand);
+			if (!level.isClientSide || !(stack.getItem() instanceof net.minecraft.world.item.FishingRodItem)) {
+				return net.minecraft.world.InteractionResultHolder.pass(stack);
+			}
+			return FishingInputGuard.consumePress()
+				? net.minecraft.world.InteractionResultHolder.pass(stack)
+				: net.minecraft.world.InteractionResultHolder.fail(stack);
+		});
 		ClientPlayNetworking.registerGlobalReceiver(BucklerWindSoundPayload.TYPE, (payload, context) ->
 			context.client().execute(() -> Minecraft.getInstance().getSoundManager().play(
 				SimpleSoundInstance.forUI(SoundEvents.BREEZE_WHIRL, 1.2F, 2.5F)
@@ -62,6 +77,7 @@ public class OverchargedClient implements ClientModInitializer {
 			context.client().execute(() -> HealthDebugClientState.setEnabled(payload.enabled()))
 		);
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			FishingInputGuard.update(client.options != null && client.options.keyUse.isDown());
 			if (!HealthDebugClientState.isEnabled()
 				|| client.player == null
 				|| !(client.hitResult instanceof EntityHitResult hitResult)
@@ -153,6 +169,22 @@ public class OverchargedClient implements ClientModInitializer {
 	private static void registerGreatBowProperties() {
 		registerGreatBowProperties(Overcharged.GREAT_BOW);
 		registerGreatBowProperties(Overcharged.ELDER_GREAT_BOW);
+	}
+
+	private static void registerBlazeFishingRodProperty() {
+		ItemProperties.register(
+			Overcharged.BLAZE_FISHING_ROD,
+			ResourceLocation.fromNamespaceAndPath(Overcharged.MOD_ID, "cast"),
+			(stack, level, entity, seed) -> {
+				if (!(entity instanceof net.minecraft.world.entity.player.Player player) || player.fishing == null) {
+					return 0.0F;
+				}
+				boolean mainHand = player.getMainHandItem() == stack;
+				boolean offHand = player.getOffhandItem() == stack
+					&& !(player.getMainHandItem().getItem() instanceof net.minecraft.world.item.FishingRodItem);
+				return mainHand || offHand ? 1.0F : 0.0F;
+			}
+		);
 	}
 
 	private static void registerGreatBowProperties(net.minecraft.world.item.Item bow) {

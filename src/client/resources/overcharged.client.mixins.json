@@ -5,6 +5,7 @@
 	"client": [
 		"AbstractContainerScreenAccessor",
 		"BrewingStandScreenMixin",
+		"CloudDistanceOptionsMixin",
 		"CreativeModeInventoryScreenMixin",
 		"CopycatBreakSoundMixin",
 		"CopycatMiningSoundMixin",
@@ -15,6 +16,7 @@
 		"EnchantmentScreenDragMixin",
 		"EnchantmentScreenScrollMixin",
 		"ExampleClientMixin",
+		"FishingHookRendererMixin",
 		"GuiMixin",
 		"IronGolemFlowerLayerMixin",
 		"InventoryScreenMixin",

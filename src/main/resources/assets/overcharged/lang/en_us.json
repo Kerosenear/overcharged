@@ -1,4 +1,7 @@
 {
+  "block.overcharged.ancient_mud": "Ancient Mud",
+  "block.overcharged.nether_crystal": "Nether Crystal",
+  "block.overcharged.nether_piston": "Nether Piston",
   "item.overcharged.overcharged_ender_pearl": "Overcharged Ender Pearl",
   "item.overcharged.great_bow": "Great Bow",
   "item.overcharged.elder_great_bow": "Elder Great Bow",
@@ -121,5 +124,14 @@
   ,"enchantment.overcharged.anti_mage": "Anti Mage"
   ,"enchantment.overcharged.fallen_king": "Fallen King"
   ,"enchantment.overcharged.berserker": "Berserker"
-  ,"enchantment.overcharged.adrenaline": "Adrenaline"
+	,"enchantment.overcharged.adrenaline": "Adrenaline"
+	,"item.overcharged.blaze_fishing_rod": "Blaze Fishing Rod"
+	,"item.overcharged.baby_animal_bucket": "Baby Animal Bucket"
+	,"item.overcharged.fox_bucket": "Fox Bucket"
+	,"item.overcharged.sheep_bucket": "Sheep Bucket"
+	,"item.overcharged.pig_bucket": "Pig Bucket"
+	,"item.overcharged.wolf_bucket": "Wolf Bucket"
+	,"item.overcharged.chicken_bucket": "Chicken Bucket"
+	,"item.overcharged.cow_bucket": "Cow Bucket"
+	,"item.overcharged.baby_animal_bucket.named": "%s Bucket"
 }

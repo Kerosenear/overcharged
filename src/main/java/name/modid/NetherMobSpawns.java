@@ -6,6 +6,7 @@ import net.minecraft.world.entity.EntityType;
 public final class NetherMobSpawns {
 	private NetherMobSpawns() {}
 	public static boolean disabled(EntityType<?> type) {
-		return type == EntityType.ZOMBIFIED_PIGLIN || type == EntityType.GHAST || type == EntityType.PIGLIN || type == EntityType.MAGMA_CUBE;
+		return type == EntityType.ZOMBIFIED_PIGLIN || type == EntityType.GHAST || type == EntityType.PIGLIN
+			|| type == EntityType.MAGMA_CUBE || type == EntityType.SKELETON;
 	}
 }

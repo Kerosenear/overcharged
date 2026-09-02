@@ -29,8 +29,6 @@ public class CreativeModeTabMixin {
 	private static boolean isDisabledItem(ItemStack stack) {
 		return DisabledTools.isShovel(stack)
 			|| DisabledTools.isBundle(stack)
-			|| DisabledTools.isFishingRod(stack)
-			|| DisabledTools.isFishingEnchantmentBook(stack)
 			|| PotionRestrictions.isBlockedPotion(stack)
 			|| CopperContent.isCopperItem(stack)
 			|| stack.is(Items.TOTEM_OF_UNDYING)
